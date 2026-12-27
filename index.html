@@ -108,6 +108,12 @@ table.best td:nth-child(2),table.best td:nth-child(3){white-space:nowrap}
 table.best .acts{display:flex;gap:6px;justify-content:flex-end}
 table.best .btn{padding:5px 9px;font-size:12px}
 #best[aria-busy="true"]{opacity:.5}
+.tag.pts{font-weight:500}
+.tag.pts.up{border-color:var(--good);color:var(--good)}
+.tag.pts.down{border-color:var(--bad);color:var(--bad)}
+.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.weights{flex:1 1 320px;max-width:520px}
+details.weights[open]{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 .hint{font-size:12px;color:var(--bad)}
 .note{font-size:12px;color:var(--muted);margin:16px 0 0;line-height:1.5}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:24px}
@@ -188,7 +194,7 @@ td .chip{font-size:10px;padding:3px 5px;margin-right:3px}
         <button class="btn" type="button" id="copy">Copy share link</button>
         <button class="btn" type="button" id="reset">Clear all</button>
       </div>
-      <p class="note">Effective power = base power × type effectiveness × number of hits (average or expected for variable multi-hit moves) × 1.5 if STAB × 2 if the move always crits × held-item boost × ability boost. Only the listed abilities are power-changing ones; pinch abilities assume you're below ⅓ HP. Abilities, items, weather and variable-power moves are not counted. Forms appear once per distinct typing.</p>
+      <p class="note">Effective power = base power × type effectiveness × number of hits (average or expected for variable multi-hit moves) × 1.5 if STAB × 2 if the move always crits × held-item boost × ability boost. Only the listed abilities are power-changing ones; pinch abilities assume you're below ⅓ HP. A move's upsides and downsides (drain, priority, recoil, fainting…) change its ranking score, not its power. Abilities, items, weather and variable-power moves are not counted. Forms appear once per distinct typing.</p>
     </aside>
 
     <main>
@@ -212,13 +218,15 @@ td .chip{font-size:10px;padding:3px 5px;margin-right:3px}
           </div>
           <details class="weights">
             <summary>Scoring weights</summary>
-            <p class="note" style="margin:6px 0 10px">Score = <span class="x">A</span>×average + <span class="x">M</span>×median + <span class="x">H</span>×(% of Pokémon ≥120) − <span class="x">L</span>×(% under 60). The swap with the highest score wins.</p>
+            <p class="note" style="margin:6px 0 10px">Score = <span class="x">A</span>×average + <span class="x">M</span>×median + <span class="x">H</span>×(% of Pokémon ≥120) − <span class="x">L</span>×(% under 60) + the move's side-effect points below. The swap with the highest score wins.</p>
             <div class="wgrid">
               <label for="w-avg">A · average<input type="number" id="w-avg" min="0" step="0.1" value="1"></label>
               <label for="w-med">M · median<input type="number" id="w-med" min="0" step="0.1" value="0.5"></label>
               <label for="w-hi">H · % ≥120<input type="number" id="w-hi" min="0" step="0.1" value="0.5"></label>
               <label for="w-lo">L · % under 60<input type="number" id="w-lo" min="0" step="0.1" value="2"></label>
             </div>
+            <p class="note" style="margin:14px 0 6px">Points added for what a move does besides damage. They move the ranking only — the four figures above stay pure damage.</p>
+            <div class="wgrid pgrid" id="pgrid"></div>
             <button class="btn" type="button" id="w-reset" style="margin-top:10px">Reset weights</button>
           </details>
         </div>
@@ -349,6 +357,21 @@ function state(){
   const ability=abilityBy.get(abIn.value.trim().toLowerCase())||null;
   return {mon,moves,item,ability};
 }
+// ---- Move tags: upsides and downsides (RM-8) ----
+const TAGSET={};for(const k in (RM_DATA.tags||{}))TAGSET[k]=new Set(RM_DATA.tags[k]);
+const TAGPOINTS=RM_DATA.tagpoints||[];
+const TAGDESC={};TAGPOINTS.forEach(([t,,d])=>TAGDESC[t]=d);
+const ACC=RM_DATA.acc||{};
+const tagLabel=t=>t.replace(/-/g,' ');
+// Every tag on a move, with the points it is worth under the current point values
+function movePoints(m,P){
+  const parts=[];
+  for(const t in TAGSET){if(TAGSET[t].has(m.name)){const v=P[t]||0;if(v)parts.push({tag:t,pts:v,label:tagLabel(t)})}}
+  const a=ACC[m.name];
+  if(a!==undefined&&P.inaccurate)parts.push({tag:'inaccurate',pts:P.inaccurate*(100-a),label:a+'% accurate'});
+  return {pts:parts.reduce((s,p)=>s+p.pts,0),parts};
+}
+function loadoutPoints(moves,P){return moves.reduce((s,m)=>m?s+movePoints(m,P).pts:s,0)}
 // ---- Abilities (RM-6) ----
 const ABILITIES=(RM_DATA.abilities||[]).map(([name,kind,arg,mult,effect])=>({name,kind,arg,mult,effect}));
 const abilityBy=new Map(ABILITIES.map(a=>[a.name.toLowerCase(),a]));
@@ -408,24 +431,26 @@ function render(){
     const m=moves[i];const typing=document.activeElement===el;el.classList.toggle('invalid',!typing&&!!el.value.trim()&&!m);
     const meta=document.getElementById('mv'+i+'-meta');
     if(m){const pp=prep(m,mon,ability);
-      meta.innerHTML=chip(pp.type)+`<span class="tag">${m.cat}</span><span class="tag">BP ${m.power}</span>`+(pp.hits!==1?`<span class="tag hits" title="${esc(pp.hitsLabel)}">×${+pp.hits.toFixed(3)} · ${esc(pp.hits===5&&pp.hits!==m.hits?'always 5 hits':pp.hitsLabel)}</span>`:'')+(pp.stabOn?`<span class="tag stab">STAB ×${pp.stabMult}${pp.stabMult!==1.5?' ('+esc(ability.name)+')':''}</span>`:'')+(m.crit?'<span class="tag crit">Always crits ×2</span>':'')+pp.tags.map(t=>`<span class="tag ab">${esc(t)}</span>`).join('')+(ability&&ability.kind==='lowe'?`<span class="tag ab">${esc(ability.name)} ×${ability.mult} if not very effective</span>`:'')+(ability&&ability.kind==='highe'?`<span class="tag ab">${esc(ability.name)} ×${ability.mult} if super-effective</span>`:'')+(item&&item.kind!=='super'&&itemMult(item,pp,1)>1?`<span class="tag item">${esc(item.name)} ×${item.mult}</span>`:'')+(item&&item.kind==='super'?`<span class="tag item">${esc(item.name)} ×${item.mult} if super-effective</span>`:'')+`<span class="tag">= ${fmt(powerOf(pp,item,ability,1))}</span>`;
+      meta.innerHTML=chip(pp.type)+`<span class="tag">${m.cat}</span><span class="tag">BP ${m.power}</span>`+(pp.hits!==1?`<span class="tag hits" title="${esc(pp.hitsLabel)}">×${+pp.hits.toFixed(3)} · ${esc(pp.hits===5&&pp.hits!==m.hits?'always 5 hits':pp.hitsLabel)}</span>`:'')+(pp.stabOn?`<span class="tag stab">STAB ×${pp.stabMult}${pp.stabMult!==1.5?' ('+esc(ability.name)+')':''}</span>`:'')+(m.crit?'<span class="tag crit">Always crits ×2</span>':'')+pp.tags.map(t=>`<span class="tag ab">${esc(t)}</span>`).join('')+(ability&&ability.kind==='lowe'?`<span class="tag ab">${esc(ability.name)} ×${ability.mult} if not very effective</span>`:'')+(ability&&ability.kind==='highe'?`<span class="tag ab">${esc(ability.name)} ×${ability.mult} if super-effective</span>`:'')+(item&&item.kind!=='super'&&itemMult(item,pp,1)>1?`<span class="tag item">${esc(item.name)} ×${item.mult}</span>`:'')+(item&&item.kind==='super'?`<span class="tag item">${esc(item.name)} ×${item.mult} if super-effective</span>`:'')+`<span class="tag">= ${fmt(powerOf(pp,item,ability,1))}</span>`+movePoints(m,readPoints()).parts.map(x=>`<span class="tag pts ${x.pts>0?'up':'down'}" title="${esc(TAGDESC[x.tag]||'')}">${esc(x.label)} ${signed(x.pts)}</span>`).join('');
     } else meta.innerHTML=el.value.trim()&&!typing?'<span class="hint">Not a damaging move with fixed power.</span>':'';
   });
   const key=(mon?mon.name:'')+'|'+(item?item.name:'')+'|'+(ability?ability.name:'')+'|'+moves.map(m=>m?m.name:'').join('|');
   const newMove=moveBy.get(newIn.value.trim().toLowerCase())||null;
-  const W=readWeights();
-  const ekey=key+'|'+(newMove?newMove.name:'')+'|'+(newIn.value.trim()&&document.activeElement!==newIn?newIn.value.trim():'')+'|'+W.join(',');
+  const W=readWeights(),P=readPoints(),pk=pointsKey(P);
+  const ekey=key+'|'+(newMove?newMove.name:'')+'|'+(newIn.value.trim()&&document.activeElement!==newIn?newIn.value.trim():'')+'|'+W.join(',')+'|'+pk;
   const mainChanged=key!==lastKey, evalChanged=ekey!==lastEKey;
   if(!mainChanged&&!evalChanged)return;
   writeHash();
-  if(mainChanged){lastKey=key;cur=evaluate(moves,mon,item,ability);renderMain(cur)}
-  if(evalChanged){lastEKey=ekey;renderEval(cur,moves,mon,item,ability,newMove,W)}
-  scheduleBest(key+'|'+W.join(','));
+  if(mainChanged){lastKey=key;cur=evaluate(moves,mon,item,ability,P);renderMain(cur)}
+  else if(evalChanged)cur=evaluate(moves,mon,item,ability,P);
+  if(evalChanged){lastEKey=ekey;renderEval(cur,moves,mon,item,ability,newMove,W,P)}
+  scheduleBest(key+'|'+W.join(',')+'|'+pk);
 }
 let cur=null,lastEKey=null;
 // Best move per Pokémon for a loadout, plus the four summary stats.
-function evaluate(moves,mon,item,ab){
+function evaluate(moves,mon,item,ab,P){
   const active=moves.filter(Boolean);
+  const tagPts=P?loadoutPoints(moves,P):0;
   const pps=active.map(m=>prep(m,mon,ab));
   const results=MONS.map(p=>{
     let best=null,bp=active.length?-1:0,be=0;
@@ -436,7 +461,7 @@ function evaluate(moves,mon,item,ab){
   const n=vals.length, avg=vals.reduce((a,b)=>a+b,0)/n;
   const med=n%2?vals[(n-1)/2]:(vals[n/2-1]+vals[n/2])/2;
   const hi=vals.filter(v=>v>=120).length, lo=vals.filter(v=>v<60).length;
-  return {active,pps,results,vals,n,avg,med,hi,lo};
+  return {active,pps,results,vals,n,avg,med,hi,lo,tagPts};
 }
 function renderMain(ev){
   const {active,pps,results,vals,n,avg,med,hi,lo}=ev;
@@ -471,12 +496,23 @@ function renderMain(ev){
 // ---- New Move evaluator (RM-5) ----
 const W_DEFAULT=[1,0.5,0.5,2]; // average, median, % ≥120, % <60 (subtracted)
 const wIn=['w-avg','w-med','w-hi','w-lo'].map(id=>document.getElementById(id));
-try{const saved=JSON.parse(localStorage.getItem('rm-weights')||'null');if(Array.isArray(saved)&&saved.length===4)saved.forEach((v,i)=>wIn[i].value=v)}catch(_){}
+// tag point inputs, built from the data
+const P_DEFAULT={};TAGPOINTS.forEach(([t,v])=>P_DEFAULT[t]=v);
+const pGrid=document.getElementById('pgrid');
+pGrid.innerHTML=TAGPOINTS.map(([t,v,d])=>`<label for="p-${t}" title="${esc(d)}">${esc(tagLabel(t))}<input type="number" id="p-${t}" step="${t==='inaccurate'?0.05:1}" value="${v}"></label>`).join('');
+const pIn={};TAGPOINTS.forEach(([t])=>pIn[t]=document.getElementById('p-'+t));
+try{const saved=JSON.parse(localStorage.getItem('rm-weights')||'null');
+  if(Array.isArray(saved)&&saved.length===4)saved.forEach((v,i)=>wIn[i].value=v);
+  else if(saved&&saved.w){saved.w.forEach((v,i)=>wIn[i].value=v);for(const t in (saved.p||{}))if(pIn[t])pIn[t].value=saved.p[t]}
+}catch(_){}
 function readWeights(){return wIn.map((el,i)=>{const v=parseFloat(el.value);return Number.isFinite(v)&&v>=0?v:W_DEFAULT[i]})}
-function score(ev,W){return W[0]*ev.avg+W[1]*ev.med+W[2]*100*ev.hi/ev.n-W[3]*100*ev.lo/ev.n}
+function readPoints(){const P={};for(const t in pIn){const v=parseFloat(pIn[t].value);P[t]=Number.isFinite(v)?v:P_DEFAULT[t]}return P}
+function pointsKey(P){return TAGPOINTS.map(([t])=>P[t]).join(',')}
+function saveWeights(){try{localStorage.setItem('rm-weights',JSON.stringify({w:readWeights(),p:readPoints()}))}catch(_){}}
+function score(ev,W){return W[0]*ev.avg+W[1]*ev.med+W[2]*100*ev.hi/ev.n-W[3]*100*ev.lo/ev.n+(ev.tagPts||0)}
 const signed=(d,dp=1)=>{const r=Math.round(d*10**dp)/10**dp;return (r>0?'+':r<0?'−':'±')+Math.abs(r).toFixed(dp)};
 function delta(d,goodIfUp,dp=1){const r=Math.round(d*10**dp)/10**dp;if(!r)return '<span class="dl">±0</span>';const good=goodIfUp?r>0:r<0;return `<span class="dl ${good?'up':'down'}">${signed(r,dp)}</span>`}
-function renderEval(curEv,moves,mon,item,ab,nm,W){
+function renderEval(curEv,moves,mon,item,ab,nm,W,P){
   const out=document.getElementById('eval');
   const v=newIn.value.trim(), typing=document.activeElement===newIn;
   newIn.classList.toggle('invalid',!typing&&!!v&&!nm);
@@ -487,7 +523,7 @@ function renderEval(curEv,moves,mon,item,ab,nm,W){
   moves.forEach((m,i)=>{
     if(!m){if(emptyDone)return;emptyDone=true}
     const next=moves.slice();next[i]=nm;
-    const ev=evaluate(next,mon,item,ab);
+    const ev=evaluate(next,mon,item,ab,P);
     opts.push({slot:i,old:m,ev,score:score(ev,W)});
   });
   opts.sort((a,b)=>b.score-a.score||a.slot-b.slot);
@@ -505,6 +541,8 @@ function renderEval(curEv,moves,mon,item,ab,nm,W){
       reason.push(wasBest===0?`${name(best.old)} isn't your best move against any Pokémon, so forgetting it costs nothing.`:`${name(best.old)} is your best move against ${wasBest} Pokémon; `+(lost?`without it, ${lost} of them take less damage.`:`your other moves hit every one of them at least as hard, so forgetting it costs nothing.`));
     } else reason.push(`Slot ${best.slot+1} is empty, so teaching it costs nothing.`);
     reason.push(`${name(nm)} becomes your best move against ${gainedBest(best.ev)} Pokémon and hits ${improved(best.ev)} of them harder than before.`);
+    {const np=movePoints(nm,P),op=best.old?movePoints(best.old,P):{pts:0,parts:[]};
+     if(np.parts.length||op.parts.length)reason.push(`Side effects: ${np.parts.length?esc(nm.name)+' '+np.parts.map(x=>x.label+' '+signed(x.pts)).join(', '):esc(nm.name)+' has none'}${op.parts.length?'; '+esc(best.old.name)+' '+op.parts.map(x=>x.label+' '+signed(x.pts)).join(', '):''} (net ${signed(np.pts-op.pts)} to the score).`);}
     reason.push(`Overall: ${statLine(curEv,best.ev)}. Score ${curScore.toFixed(1)} → ${best.score.toFixed(1)}.`);
     const second=opts[1];
     if(second&&second.old)reason.push(`The next best option, forgetting ${esc(second.old.name)}, scores ${second.score.toFixed(1)}.`);
@@ -556,21 +594,24 @@ function runBest(){
   });
   const have=new Set(moves.filter(Boolean).map(m=>m.name));
   const showR=document.getElementById('show-restricted').checked;
+  const P=readPoints(), basePts=loadoutPoints(moves,P);
   const base=cur?score(cur,W):0;
   const rows=[];
   for(const m of MOVES){
     if(have.has(m.name))continue;
     if(!showR&&RESTRICTED.has(m.name))continue;
     const cv=powerVec(prep(m,mon,ability),item,ability);
+    const mp=movePoints(m,P).pts;
     let bs=-Infinity,bslot=null,bst=null;
     for(let k=0;k<slots.length;k++){
       const kp=keep[k];
       for(let i=0;i<N;i++){const c=cv[i],q=kp[i];buf[i]=c>q?c:q}
-      const st=statsOf(buf), sc=score(st,W);
+      const st=statsOf(buf), oldPts=moves[slots[k]]?movePoints(moves[slots[k]],P).pts:0, pts=basePts-oldPts+mp;
+      const sc=score(st,W)+pts;
       if(sc>bs){bs=sc;bslot=slots[k];bst=st}
     }
     if(bslot===null)continue;
-    rows.push({m,slot:bslot,old:moves[bslot],st:bst,score:bs,gain:bs-base});
+    rows.push({m,slot:bslot,old:moves[bslot],st:bst,score:bs,gain:bs-base,pts:mp});
   }
   rows.sort((a,b)=>b.score-a.score||a.m.name.localeCompare(b.m.name));
   bestRows=rows;
@@ -583,7 +624,7 @@ function renderBest(){
   if(!bestRows.length){bestEl.innerHTML='<div class="empty">Add a move to rank the alternatives.</div>';document.getElementById('best-more').hidden=true;return}
   const rows=bestRows.slice(0,bestN);
   bestEl.innerHTML='<table class="best"><thead><tr><th class="rank">#</th><th>Move</th><th>Replaces</th><th class="num">Average</th><th class="num">&lt;60</th><th class="num">Score</th><th></th></tr></thead><tbody>'+
-    rows.map((r,k)=>`<tr><td class="rank">${k+1}</td><td>${chip(prep(r.m,null,ab).type)} ${esc(r.m.name)} <span class="x">${r.m.power} BP${r.m.hits!==1?' ×'+(+r.m.hits.toFixed(2)):''}</span>${RESTRICTED.has(r.m.name)?' <span class="tag crit">signature</span>':''}</td>`+
+    rows.map((r,k)=>`<tr><td class="rank">${k+1}</td><td>${chip(prep(r.m,null,ab).type)} ${esc(r.m.name)} <span class="x">${r.m.power} BP${r.m.hits!==1?' ×'+(+r.m.hits.toFixed(2)):''}</span>${RESTRICTED.has(r.m.name)?' <span class="tag crit">signature</span>':''}${r.pts?` <span class="tag pts ${r.pts>0?'up':'down'}">${signed(r.pts)}</span>`:''}</td>`+
       `<td>${r.old?esc(r.old.name):`<span class="x">empty slot ${r.slot+1}</span>`}</td>`+
       `<td class="num">${r.st.avg.toFixed(1)}</td><td class="num">${r.st.lo}</td>`+
       `<td class="num"><b>${r.score.toFixed(1)}</b> ${delta(r.gain,true)}</td>`+
@@ -711,8 +752,8 @@ mvIn.forEach(el=>makeCombo(el,{source:MOVES,known:v=>moveBy.has(v.trim().toLower
   row:m=>`${chip(m.type)}<span class="bp">${m.power} BP${m.hits!==1?' ×'+(+m.hits.toFixed(2)):''}</span>`}));
 makeCombo(newIn,{source:MOVES,known:v=>moveBy.has(v.trim().toLowerCase()),empty:'No move with that name',
   row:m=>`${chip(m.type)}<span class="bp">${m.power} BP${m.hits!==1?' ×'+(+m.hits.toFixed(2)):''}</span>`});
-wIn.forEach(el=>el.addEventListener('input',()=>{try{localStorage.setItem('rm-weights',JSON.stringify(readWeights()))}catch(_){}render()}));
-document.getElementById('w-reset').addEventListener('click',()=>{wIn.forEach((el,i)=>el.value=W_DEFAULT[i]);try{localStorage.removeItem('rm-weights')}catch(_){}render()});
+[...wIn,...Object.values(pIn)].forEach(el=>el.addEventListener('input',()=>{saveWeights();render()}));
+document.getElementById('w-reset').addEventListener('click',()=>{wIn.forEach((el,i)=>el.value=W_DEFAULT[i]);for(const t in pIn)pIn[t].value=P_DEFAULT[t];try{localStorage.removeItem('rm-weights')}catch(_){}render()});
 makeCombo(abIn,{source:ABILITIES,known:v=>abilityBy.has(v.trim().toLowerCase()),empty:'No power-changing ability with that name',showAllOnFocus:true,
   row:a=>`<span class="bp">${esc(abilityLabel(a))}</span>`});
 makeCombo(itemIn,{source:ITEMS,known:v=>itemBy.has(v.trim().toLowerCase()),empty:'No power-boosting item with that name',showAllOnFocus:true,

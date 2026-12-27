@@ -9,5 +9,7 @@
 | [RM-5](RM-5-new-move-evaluator.md) | "New Move" evaluator | Done |
 | [RM-6](RM-6-ability-dropdown.md) | Ability picker | Done |
 | [RM-7](RM-7-best-moves-widget.md) | "Best moves available" widget | Done |
+| [RM-8](RM-8-move-quality-scoring.md) | Score the upside and downside of a move | Done |
+| [RM-9](RM-9-attack-stats.md) | Use your Attack and Sp. Atk, and the target's defences | Open |
 
 Status values: Open → In progress → Done. We work one ticket at a time.

@@ -1,0 +1,158 @@
+# Accuracy of every damaging move below 100% (pokemondb.net/move/all). Anything not listed
+# here is 100% or never misses. Used for RM-8's "inaccurate" penalty.
+# name|accuracy
+Aeroblast|95
+Air Cutter|95
+Air Slash|95
+Aqua Tail|90
+Axe Kick|90
+Barrage|85
+Belch|90
+Bind|85
+Blast Burn|90
+Blaze Kick|90
+Bleakwind Storm|80
+Blizzard|70
+Blue Flare|85
+Bolt Strike|85
+Bone Club|85
+Bone Rush|90
+Bonemerang|90
+Bounce|85
+Ceaseless Edge|90
+Charge Beam|90
+Chloroblast|95
+Circle Throw|90
+Clamp|85
+Comet Punch|85
+Crabhammer|90
+Cross Chop|80
+Crush Claw|95
+Cut|95
+Diamond Storm|95
+Double Hit|90
+Double Slap|85
+Draco Meteor|90
+Dragon Rush|75
+Dragon Tail|90
+Drill Run|95
+Dual Chop|90
+Dual Wingbeat|90
+Dynamic Punch|50
+Egg Bomb|75
+Electroweb|95
+Eternabeam|90
+Fire Blast|85
+Fire Fang|95
+Fire Spin|85
+Fleur Cannon|90
+Floaty Fall|95
+Fly|95
+Flying Press|95
+Focus Blast|70
+Freeze Shock|90
+Frenzy Plant|90
+Frost Breath|90
+Fury Attack|85
+Fury Cutter|95
+Fury Swipes|80
+Gear Grind|85
+Giga Impact|90
+Glaciate|95
+Gunk Shot|80
+Hammer Arm|90
+Head Smash|80
+Heat Wave|90
+High Horsepower|95
+High Jump Kick|90
+Hurricane|70
+Hydro Cannon|90
+Hydro Pump|80
+Hyper Beam|90
+Hyper Fang|90
+Ice Ball|90
+Ice Burn|90
+Ice Fang|95
+Ice Hammer|90
+Icicle Crash|90
+Icy Wind|95
+Inferno|50
+Iron Tail|75
+Jump Kick|95
+Leaf Storm|90
+Leaf Tornado|90
+Light of Ruin|90
+Magma Storm|75
+Matcha Gotcha|90
+Mega Kick|75
+Mega Punch|85
+Megahorn|85
+Metal Claw|95
+Meteor Beam|90
+Meteor Mash|90
+Mirror Shot|85
+Mountain Gale|85
+Mud Bomb|85
+Mud Shot|95
+Muddy Water|85
+Mystical Power|90
+Night Daze|95
+Octazooka|85
+Origin Pulse|85
+Overheat|90
+Pin Missile|95
+Play Rough|90
+Poltergeist|90
+Population Bomb|90
+Power Whip|85
+Precipice Blades|85
+Psycho Boost|90
+Psyshield Bash|90
+Pyro Ball|90
+Razor Leaf|95
+Razor Shell|95
+Roar of Time|90
+Rock Blast|90
+Rock Climb|85
+Rock Slide|90
+Rock Throw|90
+Rock Tomb|95
+Rock Wrecker|90
+Rolling Kick|85
+Rollout|90
+Sacred Fire|95
+Sand Tomb|85
+Sandsear Storm|80
+Scale Shot|90
+Seed Flare|85
+Skitter Smack|90
+Sky Attack|90
+Sky Uppercut|90
+Slam|75
+Smog|70
+Snarl|95
+Spacial Rend|95
+Springtide Storm|80
+Steam Eruption|95
+Steel Beam|95
+Steel Wing|90
+Stone Axe|90
+Stone Edge|80
+Strange Steam|95
+Submission|80
+Supercell Slam|95
+Syrup Bomb|85
+Tail Slap|85
+Take Down|85
+Thunder|70
+Thunder Cage|90
+Thunder Fang|95
+Triple Axel|90
+Triple Dive|95
+Triple Kick|90
+V-create|95
+Whirlpool|85
+Wildbolt Storm|80
+Wrap|90
+Zap Cannon|50
+Zen Headbutt|90

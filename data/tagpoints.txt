@@ -1,0 +1,19 @@
+# Default point value for each tag (RM-8). Added to the ranking score only — the average,
+# median, >=120 and <60 figures stay pure damage. Editable on the page.
+# "inaccurate" is per percentage point of missing accuracy: Focus Blast (70) = -(100-70)*0.25 = -7.5
+drain|10|heals half the damage dealt
+boost-attack|8|raises the user's Attack or Sp. Atk
+boost-speed|6|raises the user's Speed
+boost-other|3|raises the user's other stats
+debuff|4|lowers one of the target's stats
+priority|6|moves before the target
+pivot|5|switch out after attacking
+status-chance|3|chance to burn, paralyse, freeze, poison or flinch
+self-ko|-150|the user faints (ends its run, so it outweighs any damage gain)
+recharge|-25|the user loses the next turn, roughly halving its damage over time
+charge|-20|the user loses the first turn
+conditional|-12|only works, or only hits hard, in some situations
+hp-scaling|-10|power drops as the user's HP does
+recoil|-8|the user takes damage
+self-debuff|-6|lowers the user's own stats
+inaccurate|-0.25|per point of accuracy below 100

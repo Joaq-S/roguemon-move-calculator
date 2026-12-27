@@ -34,8 +34,15 @@ comparison table. Swaps are ranked by a score you can adjust:
 A panel ranks every move by how much it would improve your loadout and lists the top 5 (or 25),
 with the move it would replace and buttons to evaluate or apply it. Z-moves and signature moves
 of legendaries are hidden by default; the list lives in `data/restricted.txt` and a toggle shows
-them. The ranking only knows about power, so moves with drawbacks (Explosion, Blast Burn) rank
-high.
+them. Ranking also counts what a move does besides damage (see below).
+
+## Move upsides and downsides
+
+Each move carries tags — drain, stat boosts, priority, pivot, status chances; fainting, recoil,
+recharge, charge-up, conditional, HP-scaling, self-debuffs, low accuracy — worth points that are
+added to the **ranking score only**. The average, median, ≥120 and <60 figures stay pure damage.
+Tags live in `data/movetags.txt`, their point values in `data/tagpoints.txt`, and every value is
+editable under "Scoring weights" on the page.
 
 ## Files
 
@@ -43,7 +50,7 @@ high.
 |---|---|
 | `index.html` | The page |
 | `data.js` | Move + Pokémon data used by the page (generated) |
-| `data/moves.txt`, `data/pokemon_raw.txt`, `data/items.txt`, `data/multihit.txt`, `data/abilities.txt`, `data/moveflags.txt`, `data/restricted.txt` | Raw extracts from pokemondb.net (`/move/all`, `/pokedex/all`, `/item/all`, `/ability`) plus hand-added multipliers and move flags |
+| `data/moves.txt`, `data/pokemon_raw.txt`, `data/items.txt`, `data/multihit.txt`, `data/abilities.txt`, `data/moveflags.txt`, `data/restricted.txt`, `data/movetags.txt`, `data/tagpoints.txt`, `data/accuracy.txt` | Raw extracts from pokemondb.net (`/move/all`, `/pokedex/all`, `/item/all`, `/ability`) plus hand-added multipliers and move flags |
 | `data/build_data.py` | Rebuilds `data.js` from the raw extracts: `python3 data/build_data.py` |
 
 ## Publish on GitHub Pages
