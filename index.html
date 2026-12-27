@@ -66,6 +66,7 @@ input[type=text].invalid{border-color:var(--bad);background:var(--bad-bg)}
 .clear:focus-visible{outline:2px solid var(--accent)}
 .attacker{padding-bottom:16px;margin-bottom:16px;border-bottom:1px dashed var(--line)}
 .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:24px;margin-top:7px;font-size:12px;color:var(--muted)}
+.meta:empty{min-height:0;margin-top:0}
 .moves{display:grid;gap:14px}
 .slot-h{display:flex;justify-content:space-between;align-items:baseline}
 .slot-h .n{font:500 12px var(--mono);color:var(--muted)}
@@ -74,6 +75,7 @@ input[type=text].invalid{border-color:var(--bad);background:var(--bad-bg)}
 .tag.stab{border-color:var(--accent);color:var(--accent)}
 .tag.crit{border-color:var(--bad);color:var(--bad)}
 .tag.item{border-color:var(--good);color:var(--good)}
+.tag.ab{border-color:var(--accent);color:var(--accent)}
 .tag.hits{border-color:var(--ink);font-weight:500}
 .eval-top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start;margin-bottom:14px}
 .eval-field{flex:1 1 260px;max-width:380px}
@@ -97,6 +99,15 @@ table.cmp td .chip{font-size:10px;padding:3px 5px}
 table.cmp tr.rec td{background:var(--good-bg);font-weight:500}
 .dl{font-size:11px;margin-left:4px;color:var(--muted)}
 .dl.up{color:var(--good)} .dl.down{color:var(--bad)}
+.chk{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink);cursor:pointer}
+.chk input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+table.best td{vertical-align:middle}
+table.best .rank{font:600 15px var(--display);color:var(--muted);width:1%}
+table.best{min-width:660px}
+table.best td:nth-child(2),table.best td:nth-child(3){white-space:nowrap}
+table.best .acts{display:flex;gap:6px;justify-content:flex-end}
+table.best .btn{padding:5px 9px;font-size:12px}
+#best[aria-busy="true"]{opacity:.5}
 .hint{font-size:12px;color:var(--bad)}
 .note{font-size:12px;color:var(--muted);margin:16px 0 0;line-height:1.5}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:24px}
@@ -163,6 +174,13 @@ td .chip{font-size:10px;padding:3px 5px;margin-right:3px}
           <ul class="sugg" id="item-list" role="listbox" aria-label="Held items" hidden></ul>
         </div>
         <div class="meta" id="item-meta"></div>
+        <label class="fld" for="ability" style="margin-top:14px">Ability <span class="x">(optional)</span></label>
+        <div class="field">
+          <input type="text" id="ability" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ability-list" autocomplete="off" spellcheck="false" placeholder="No ability">
+          <button class="clear" type="button" data-clear="ability" aria-label="Clear ability">×</button>
+          <ul class="sugg" id="ability-list" role="listbox" aria-label="Abilities" hidden></ul>
+        </div>
+        <div class="meta" id="ab-meta"></div>
       </div>
       <h2>Moves</h2>
       <div class="moves" id="moves"></div>
@@ -170,7 +188,7 @@ td .chip{font-size:10px;padding:3px 5px;margin-right:3px}
         <button class="btn" type="button" id="copy">Copy share link</button>
         <button class="btn" type="button" id="reset">Clear all</button>
       </div>
-      <p class="note">Effective power = base power × type effectiveness × number of hits (average or expected for variable multi-hit moves) × 1.5 if STAB × 2 if the move always crits × held-item boost. Abilities, items, weather and variable-power moves are not counted. Forms appear once per distinct typing.</p>
+      <p class="note">Effective power = base power × type effectiveness × number of hits (average or expected for variable multi-hit moves) × 1.5 if STAB × 2 if the move always crits × held-item boost × ability boost. Only the listed abilities are power-changing ones; pinch abilities assume you're below ⅓ HP. Abilities, items, weather and variable-power moves are not counted. Forms appear once per distinct typing.</p>
     </aside>
 
     <main>
@@ -205,6 +223,17 @@ td .chip{font-size:10px;padding:3px 5px;margin-right:3px}
           </details>
         </div>
         <div id="eval"></div>
+      </section>
+
+      <section class="panel section" id="best-sec">
+        <h2>Best moves available</h2>
+        <div class="toolbar">
+          <label class="chk" for="show-restricted"><input type="checkbox" id="show-restricted"> Show signature &amp; Z-moves</label>
+          <button class="btn" type="button" id="best-more">Show 25</button>
+          <span class="x" id="best-status"></span>
+        </div>
+        <div class="chart-wrap" id="best"></div>
+        <p class="note">Every move in the data is tried in place of each of your moves and scored the same way as the evaluator above. It doesn't know which moves your Pokémon can actually learn.</p>
       </section>
 
       <section class="panel section">
@@ -271,9 +300,9 @@ function eff(move,defTypes){
   let m=1;
   for(const d of defTypes){
     let x;
-    if(move.name==='Freeze-Dry'&&d==='Water')x=2;
-    else if(move.name==='Thousand Arrows'&&d==='Flying')x=1;
-    else{x=single(move.type,d);if(move.name==='Flying Press')x*=single('Flying',d)}
+    if(move.name==='Freeze-Dry'&&move.type==='Ice'&&d==='Water')x=2;
+    else if(move.name==='Thousand Arrows'&&move.type==='Ground'&&d==='Flying')x=1;
+    else{x=single(move.type,d);if(move.name==='Flying Press'&&move.type==='Fighting')x*=single('Flying',d)}
     m*=x;
   }
   return m;
@@ -309,6 +338,7 @@ for(let i=0;i<4;i++){
 const monIn=document.getElementById('mon');
 const itemIn=document.getElementById('item');
 const newIn=document.getElementById('newmv');
+const abIn=document.getElementById('ability');
 const mvIn=[0,1,2,3].map(i=>document.getElementById('mv'+i));
 let sortMode='asc';
 
@@ -316,53 +346,100 @@ function state(){
   const mon=monBy.get(monIn.value.trim().toLowerCase())||null;
   const moves=mvIn.map(el=>moveBy.get(el.value.trim().toLowerCase())||null);
   const item=itemBy.get(itemIn.value.trim().toLowerCase())||null;
-  return {mon,moves,item};
+  const ability=abilityBy.get(abIn.value.trim().toLowerCase())||null;
+  return {mon,moves,item,ability};
 }
-function mult(move,mon){return move.hits*(move.crit?2:1)*(mon&&mon.types.includes(move.type)?1.5:1)}
+// ---- Abilities (RM-6) ----
+const ABILITIES=(RM_DATA.abilities||[]).map(([name,kind,arg,mult,effect])=>({name,kind,arg,mult,effect}));
+const abilityBy=new Map(ABILITIES.map(a=>[a.name.toLowerCase(),a]));
+const FLAGSET={};for(const k in (RM_DATA.flags||{}))FLAGSET[k]=new Set(RM_DATA.flags[k]);
+function abilityLabel(a){
+  switch(a.kind){
+    case 'type':return '×'+a.mult+' '+L(a.arg);
+    case 'cat':return '×'+a.mult+' '+(a.arg==='p'?'physical':'special');
+    case 'ate':return 'Normal → '+L(a.arg)+' ×'+a.mult;
+    case 'norm':return 'all moves → Normal ×'+a.mult;
+    case 'adapt':return 'STAB ×'+a.mult;
+    case 'tech':return '×'+a.mult+' at ≤60 BP';
+    case 'lowe':return '×'+a.mult+' not very effective';
+    case 'highe':return '×'+a.mult+' super effective';
+    case 'skilllink':return '2–5 hit moves always hit 5';
+    case 'sniper':return '×'+a.mult+' always-crit moves';
+    case 'flag':return '×'+a.mult+' '+a.arg+' moves';
+    default:return '';
+  }
+}
+// A move as the ability leaves it: the type, power, hits and STAB it will actually use.
+function prep(m,mon,ab){
+  let type=m.type,hits=m.hits,stab=1.5,k=1;const tags=[];
+  if(ab){const A=ab.mult;
+    switch(ab.kind){
+      case 'type': if(type===L(ab.arg)){k*=A;tags.push(ab.name+' ×'+A)} break;
+      case 'cat': if(m.cat===(ab.arg==='p'?'Physical':'Special')){k*=A;tags.push(ab.name+' ×'+A)} break;
+      case 'ate': if(type==='Normal'){type=L(ab.arg);k*=A;tags.push(ab.name+' → '+type+' ×'+A)} break;
+      case 'norm': k*=A;tags.push(ab.name+(type==='Normal'?'':' → Normal')+' ×'+A);type='Normal'; break;
+      case 'adapt': stab=A; break;
+      case 'tech': if(m.power<=60){k*=A;tags.push(ab.name+' ×'+A)} break;
+      case 'skilllink': if(m.hitsLabel.indexOf('2–5')>=0){hits=A;tags.push(ab.name+' → 5 hits')} break;
+      case 'sniper': if(m.crit){k*=A;tags.push(ab.name+' ×'+A)} break;
+      case 'flag': if(FLAGSET[ab.arg]&&FLAGSET[ab.arg].has(m.name)){k*=A;tags.push(ab.name+' ×'+A)} break;
+    }
+  }
+  const stabOn=!!(mon&&mon.types.includes(type));
+  return {m,name:m.name,type,cat:m.cat,power:m.power,hits,crit:m.crit,hitsLabel:m.hitsLabel,k,stabMult:stabOn?stab:1,stabOn,tags};
+}
+// Ability multipliers that depend on how effective the move was against this target
+function abEff(ab,e){if(!ab)return 1;if(ab.kind==='lowe')return (e>0&&e<1)?ab.mult:1;if(ab.kind==='highe')return e>1?ab.mult:1;return 1}
+function powerOf(pp,item,ab,e){return Math.round(pp.power*pp.hits*pp.k*pp.stabMult*(pp.crit?2:1)*e*itemMult(item,pp,e)*abEff(ab,e)*1000)/1000}
 
 let lastKey=null;
 function render(){
-  const {mon,moves,item}=state();
+  const {mon,moves,item,ability}=state();
   // attacker meta
   monIn.classList.toggle('invalid',!!monIn.value.trim()&&!mon);
   document.getElementById('mon-meta').innerHTML=mon?mon.types.map(chip).join('')+'<span>STAB on '+mon.types.join(' & ')+' moves</span>':(monIn.value.trim()?'<span class="hint">No Pokémon by that name. Pick one from the list.</span>':'<span>No attacker selected, so no STAB.</span>');
   {const typing=document.activeElement===itemIn;const v=itemIn.value.trim();
    itemIn.classList.toggle('invalid',!typing&&!!v&&!item);
    document.getElementById('item-meta').innerHTML=item?`<span class="tag item">${esc(item.name)} ${itemBoostLabel(item)}</span><span>${esc(item.effect)}</span>`:(v&&!typing?'<span class="hint">Not a power-boosting item. Pick one from the list.</span>':'');}
+  {const typing=document.activeElement===abIn;const v=abIn.value.trim();
+   abIn.classList.toggle('invalid',!typing&&!!v&&!ability);
+   document.getElementById('ab-meta').innerHTML=ability?`<span class="tag ab">${esc(ability.name)} ${esc(abilityLabel(ability))}</span><span>${esc(ability.effect)}</span>`:(v&&!typing?'<span class="hint">That ability doesn\'t change move power, so it isn\'t in the list.</span>':'');}
   mvIn.forEach((el,i)=>{
     const m=moves[i];const typing=document.activeElement===el;el.classList.toggle('invalid',!typing&&!!el.value.trim()&&!m);
     const meta=document.getElementById('mv'+i+'-meta');
-    if(m){const stab=mon&&mon.types.includes(m.type);
-      meta.innerHTML=chip(m.type)+`<span class="tag">${m.cat}</span><span class="tag">BP ${m.power}</span>`+(m.hits!==1?`<span class="tag hits" title="${esc(m.hitsLabel)}">×${+m.hits.toFixed(3)} · ${esc(m.hitsLabel)}</span>`:'')+(stab?'<span class="tag stab">STAB ×1.5</span>':'')+(m.crit?'<span class="tag crit">Always crits ×2</span>':'')+(item&&item.kind!=='super'&&itemMult(item,m,1)>1?`<span class="tag item">${esc(item.name)} ×${item.mult}</span>`:'')+(item&&item.kind==='super'?`<span class="tag item">${esc(item.name)} ×${item.mult} if super-effective</span>`:'')+`<span class="tag">= ${fmt(m.power*mult(m,mon)*itemMult(item,m,1))}</span>`;
+    if(m){const pp=prep(m,mon,ability);
+      meta.innerHTML=chip(pp.type)+`<span class="tag">${m.cat}</span><span class="tag">BP ${m.power}</span>`+(pp.hits!==1?`<span class="tag hits" title="${esc(pp.hitsLabel)}">×${+pp.hits.toFixed(3)} · ${esc(pp.hits===5&&pp.hits!==m.hits?'always 5 hits':pp.hitsLabel)}</span>`:'')+(pp.stabOn?`<span class="tag stab">STAB ×${pp.stabMult}${pp.stabMult!==1.5?' ('+esc(ability.name)+')':''}</span>`:'')+(m.crit?'<span class="tag crit">Always crits ×2</span>':'')+pp.tags.map(t=>`<span class="tag ab">${esc(t)}</span>`).join('')+(ability&&ability.kind==='lowe'?`<span class="tag ab">${esc(ability.name)} ×${ability.mult} if not very effective</span>`:'')+(ability&&ability.kind==='highe'?`<span class="tag ab">${esc(ability.name)} ×${ability.mult} if super-effective</span>`:'')+(item&&item.kind!=='super'&&itemMult(item,pp,1)>1?`<span class="tag item">${esc(item.name)} ×${item.mult}</span>`:'')+(item&&item.kind==='super'?`<span class="tag item">${esc(item.name)} ×${item.mult} if super-effective</span>`:'')+`<span class="tag">= ${fmt(powerOf(pp,item,ability,1))}</span>`;
     } else meta.innerHTML=el.value.trim()&&!typing?'<span class="hint">Not a damaging move with fixed power.</span>':'';
   });
-  const key=(mon?mon.name:'')+'|'+(item?item.name:'')+'|'+moves.map(m=>m?m.name:'').join('|');
+  const key=(mon?mon.name:'')+'|'+(item?item.name:'')+'|'+(ability?ability.name:'')+'|'+moves.map(m=>m?m.name:'').join('|');
   const newMove=moveBy.get(newIn.value.trim().toLowerCase())||null;
   const W=readWeights();
   const ekey=key+'|'+(newMove?newMove.name:'')+'|'+(newIn.value.trim()&&document.activeElement!==newIn?newIn.value.trim():'')+'|'+W.join(',');
   const mainChanged=key!==lastKey, evalChanged=ekey!==lastEKey;
   if(!mainChanged&&!evalChanged)return;
   writeHash();
-  if(mainChanged){lastKey=key;cur=evaluate(moves,mon,item);renderMain(cur)}
-  if(evalChanged){lastEKey=ekey;renderEval(cur,moves,mon,item,newMove,W)}
+  if(mainChanged){lastKey=key;cur=evaluate(moves,mon,item,ability);renderMain(cur)}
+  if(evalChanged){lastEKey=ekey;renderEval(cur,moves,mon,item,ability,newMove,W)}
+  scheduleBest(key+'|'+W.join(','));
 }
 let cur=null,lastEKey=null;
 // Best move per Pokémon for a loadout, plus the four summary stats.
-function evaluate(moves,mon,item){
+function evaluate(moves,mon,item,ab){
   const active=moves.filter(Boolean);
+  const pps=active.map(m=>prep(m,mon,ab));
   const results=MONS.map(p=>{
     let best=null,bp=active.length?-1:0,be=0;
-    for(const m of active){const e=eff(m,p.types);const v=Math.round(m.power*mult(m,mon)*e*itemMult(item,m,e)*1000)/1000;if(v>bp){bp=v;best=m;be=e}}
+    for(const pp of pps){const e=eff(pp,p.types);const v=powerOf(pp,item,ab,e);if(v>bp){bp=v;best=pp;be=e}}
     return {p,best,power:bp,e:be};
   });
   const vals=results.map(r=>r.power).sort((a,b)=>a-b);
   const n=vals.length, avg=vals.reduce((a,b)=>a+b,0)/n;
   const med=n%2?vals[(n-1)/2]:(vals[n/2-1]+vals[n/2])/2;
   const hi=vals.filter(v=>v>=120).length, lo=vals.filter(v=>v<60).length;
-  return {active,results,vals,n,avg,med,hi,lo};
+  return {active,pps,results,vals,n,avg,med,hi,lo};
 }
 function renderMain(ev){
-  const {active,results,vals,n,avg,med,hi,lo}=ev;
+  const {active,pps,results,vals,n,avg,med,hi,lo}=ev;
   if(!active.length){
     ['t-avg','t-med','t-hi','t-lo'].forEach(id=>document.getElementById(id).textContent='–');
     document.getElementById('t-hi-p').textContent=document.getElementById('t-lo-p').textContent='of Pokémon';
@@ -379,11 +456,11 @@ function renderMain(ev){
   document.getElementById('t-lo-p').textContent=(100*lo/n).toFixed(1)+'% of '+n;
   drawChart(vals);
   // usage
-  const use=new Map(active.map(m=>[m.name,0]));
+  const use=new Map(pps.map(pp=>[pp.name,0]));
   results.forEach(r=>use.set(r.best.name,(use.get(r.best.name)||0)+1));
   const maxU=Math.max(...use.values(),1);
   document.getElementById('usage').innerHTML='<table><thead><tr><th>Move</th><th class="num">Best vs</th><th style="width:30%"></th></tr></thead><tbody>'+
-    [...new Map(active.map(m=>[m.name,m])).values()].sort((a,b)=>use.get(b.name)-use.get(a.name)).map(m=>`<tr><td>${chip(m.type)} ${esc(m.name)}</td><td class="num">${use.get(m.name)}</td><td><div class="bar" style="width:${100*use.get(m.name)/maxU}%;background:${COLORS[m.type]}"></div></td></tr>`).join('')+'</tbody></table>';
+    [...new Map(pps.map(pp=>[pp.name,pp])).values()].sort((a,b)=>use.get(b.name)-use.get(a.name)).map(m=>`<tr><td>${chip(m.type)} ${esc(m.name)}</td><td class="num">${use.get(m.name)}</td><td><div class="bar" style="width:${100*use.get(m.name)/maxU}%;background:${COLORS[m.type]}"></div></td></tr>`).join('')+'</tbody></table>';
   // walls
   const walls=[...results].sort((a,b)=>a.power-b.power||a.p.dex-b.p.dex).slice(0,8);
   document.getElementById('walls').innerHTML='<table><thead><tr><th>Pokémon</th><th>Best move</th><th class="num">Power</th></tr></thead><tbody>'+
@@ -399,7 +476,7 @@ function readWeights(){return wIn.map((el,i)=>{const v=parseFloat(el.value);retu
 function score(ev,W){return W[0]*ev.avg+W[1]*ev.med+W[2]*100*ev.hi/ev.n-W[3]*100*ev.lo/ev.n}
 const signed=(d,dp=1)=>{const r=Math.round(d*10**dp)/10**dp;return (r>0?'+':r<0?'−':'±')+Math.abs(r).toFixed(dp)};
 function delta(d,goodIfUp,dp=1){const r=Math.round(d*10**dp)/10**dp;if(!r)return '<span class="dl">±0</span>';const good=goodIfUp?r>0:r<0;return `<span class="dl ${good?'up':'down'}">${signed(r,dp)}</span>`}
-function renderEval(curEv,moves,mon,item,nm,W){
+function renderEval(curEv,moves,mon,item,ab,nm,W){
   const out=document.getElementById('eval');
   const v=newIn.value.trim(), typing=document.activeElement===newIn;
   newIn.classList.toggle('invalid',!typing&&!!v&&!nm);
@@ -410,7 +487,7 @@ function renderEval(curEv,moves,mon,item,nm,W){
   moves.forEach((m,i)=>{
     if(!m){if(emptyDone)return;emptyDone=true}
     const next=moves.slice();next[i]=nm;
-    const ev=evaluate(next,mon,item);
+    const ev=evaluate(next,mon,item,ab);
     opts.push({slot:i,old:m,ev,score:score(ev,W)});
   });
   opts.sort((a,b)=>b.score-a.score||a.slot-b.slot);
@@ -418,12 +495,12 @@ function renderEval(curEv,moves,mon,item,nm,W){
   const name=x=>`<b>${esc(x.name)}</b>`;
   const statLine=(a,b)=>`average ${a.avg.toFixed(1)} → ${b.avg.toFixed(1)}, median ${fmt(a.med)} → ${fmt(b.med)}, ≥120 ${a.hi} → ${b.hi}, under 60 ${a.lo} → ${b.lo}`;
   let verdict,reason=[];
-  const gainedBest=ev=>ev.results.filter(r=>r.best===nm).length;
+  const gainedBest=ev=>ev.results.filter(r=>r.best.m===nm).length;
   const improved=ev=>ev.results.filter((r,k)=>r.power>curEv.results[k].power).length;
   if(teach){
     verdict=best.old?`Teach ${esc(nm.name)}, forget ${esc(best.old.name)}`:`Teach ${esc(nm.name)} into empty slot ${best.slot+1}`;
     if(best.old){
-      const wasBest=curEv.results.filter(r=>r.best===best.old).length;
+      const wasBest=curEv.results.filter(r=>r.best.m===best.old).length;
       const lost=best.ev.results.filter((r,k)=>r.power<curEv.results[k].power).length;
       reason.push(wasBest===0?`${name(best.old)} isn't your best move against any Pokémon, so forgetting it costs nothing.`:`${name(best.old)} is your best move against ${wasBest} Pokémon; `+(lost?`without it, ${lost} of them take less damage.`:`your other moves hit every one of them at least as hard, so forgetting it costs nothing.`));
     } else reason.push(`Slot ${best.slot+1} is empty, so teaching it costs nothing.`);
@@ -447,6 +524,81 @@ function renderEval(curEv,moves,mon,item,nm,W){
   if(ap)ap.addEventListener('click',()=>{mvIn[+ap.dataset.slot].value=nm.name;newIn.value='';render();document.getElementById('tiles').scrollIntoView({behavior:'smooth',block:'start'})});
 }
 function cls(v){return v>=120?'good':v<60?'bad':''}
+// ---- Best moves available (RM-7) ----
+const RESTRICTED=new Set(RM_DATA.restricted||[]);
+const N=MONS.length, MONTYPES=MONS.map(p=>p.types);
+const bestEl=document.getElementById('best'), bestStatus=document.getElementById('best-status');
+let bestN=5, bestRows=[], bestTimer=null, bestKey=null, buf=new Float64Array(N);
+function powerVec(pp,item,ab){const a=new Float64Array(N);for(let i=0;i<N;i++)a[i]=powerOf(pp,item,ab,eff(pp,MONTYPES[i]));return a}
+function statsOf(a){
+  let sum=0,hi=0,lo=0;
+  for(let i=0;i<N;i++){const v=a[i];sum+=v;if(v>=120)hi++;else if(v<60)lo++}
+  a.sort();
+  const med=N%2?a[(N-1)/2]:(a[N/2-1]+a[N/2])/2;
+  return {avg:sum/N,med,hi,lo,n:N};
+}
+function scheduleBest(key){
+  if(key===bestKey&&bestRows.length)return;
+  bestKey=key;clearTimeout(bestTimer);
+  bestEl.setAttribute('aria-busy','true');bestStatus.textContent='calculating…';
+  bestTimer=setTimeout(runBest,16);
+}
+function runBest(){
+  const t0=performance.now();
+  const {mon,moves,item,ability}=state(), W=readWeights();
+  const slots=[];let emptyDone=false;
+  moves.forEach((m,i)=>{if(!m){if(emptyDone)return;emptyDone=true}slots.push(i)});
+  const pv=moves.map(m=>m?powerVec(prep(m,mon,ability),item,ability):null);
+  const keep=slots.map(slot=>{
+    const a=new Float64Array(N);
+    moves.forEach((m,j)=>{if(!m||j===slot)return;const v=pv[j];for(let i=0;i<N;i++)if(v[i]>a[i])a[i]=v[i]});
+    return a;
+  });
+  const have=new Set(moves.filter(Boolean).map(m=>m.name));
+  const showR=document.getElementById('show-restricted').checked;
+  const base=cur?score(cur,W):0;
+  const rows=[];
+  for(const m of MOVES){
+    if(have.has(m.name))continue;
+    if(!showR&&RESTRICTED.has(m.name))continue;
+    const cv=powerVec(prep(m,mon,ability),item,ability);
+    let bs=-Infinity,bslot=null,bst=null;
+    for(let k=0;k<slots.length;k++){
+      const kp=keep[k];
+      for(let i=0;i<N;i++){const c=cv[i],q=kp[i];buf[i]=c>q?c:q}
+      const st=statsOf(buf), sc=score(st,W);
+      if(sc>bs){bs=sc;bslot=slots[k];bst=st}
+    }
+    if(bslot===null)continue;
+    rows.push({m,slot:bslot,old:moves[bslot],st:bst,score:bs,gain:bs-base});
+  }
+  rows.sort((a,b)=>b.score-a.score||a.m.name.localeCompare(b.m.name));
+  bestRows=rows;
+  bestEl.removeAttribute('aria-busy');
+  bestStatus.textContent=rows.length?`${rows.length} moves ranked in ${Math.round(performance.now()-t0)} ms`:'';
+  renderBest();
+}
+function renderBest(){
+  const ab=state().ability;
+  if(!bestRows.length){bestEl.innerHTML='<div class="empty">Add a move to rank the alternatives.</div>';document.getElementById('best-more').hidden=true;return}
+  const rows=bestRows.slice(0,bestN);
+  bestEl.innerHTML='<table class="best"><thead><tr><th class="rank">#</th><th>Move</th><th>Replaces</th><th class="num">Average</th><th class="num">&lt;60</th><th class="num">Score</th><th></th></tr></thead><tbody>'+
+    rows.map((r,k)=>`<tr><td class="rank">${k+1}</td><td>${chip(prep(r.m,null,ab).type)} ${esc(r.m.name)} <span class="x">${r.m.power} BP${r.m.hits!==1?' ×'+(+r.m.hits.toFixed(2)):''}</span>${RESTRICTED.has(r.m.name)?' <span class="tag crit">signature</span>':''}</td>`+
+      `<td>${r.old?esc(r.old.name):`<span class="x">empty slot ${r.slot+1}</span>`}</td>`+
+      `<td class="num">${r.st.avg.toFixed(1)}</td><td class="num">${r.st.lo}</td>`+
+      `<td class="num"><b>${r.score.toFixed(1)}</b> ${delta(r.gain,true)}</td>`+
+      `<td><div class="acts"><button class="btn" type="button" data-eval="${esc(r.m.name)}">Evaluate</button><button class="btn primary" type="button" data-apply="${esc(r.m.name)}" data-slot="${r.slot}">Apply</button></div></td></tr>`).join('')+'</tbody></table>';
+  const more=document.getElementById('best-more');
+  more.hidden=bestRows.length<=5;
+  more.textContent=bestN===5?'Show 25':'Show top 5';
+}
+bestEl.addEventListener('click',e=>{
+  const ev=e.target.closest('[data-eval]'), ap=e.target.closest('[data-apply]');
+  if(ev){newIn.value=ev.dataset.eval;render();document.getElementById('eval-sec').scrollIntoView({behavior:'smooth',block:'start'})}
+  else if(ap){mvIn[+ap.dataset.slot].value=ap.dataset.apply;render();document.getElementById('tiles').scrollIntoView({behavior:'smooth',block:'start'})}
+});
+document.getElementById('best-more').addEventListener('click',()=>{bestN=bestN===5?25:5;renderBest()});
+document.getElementById('show-restricted').addEventListener('change',()=>{bestKey=null;scheduleBest('r'+Date.now())});
 function renderRows(results){
   const q=document.getElementById('filter').value.trim().toLowerCase();
   let rs=results.filter(r=>!q||r.p.name.toLowerCase().includes(q)||r.p.types.some(t=>t.toLowerCase()===q));
@@ -495,6 +647,7 @@ function writeHash(){
   const p=new URLSearchParams();
   if(monIn.value.trim())p.set('mon',monIn.value.trim());
   if(itemIn.value.trim())p.set('item',itemIn.value.trim());
+  if(abIn.value.trim())p.set('ability',abIn.value.trim());
   if(newIn.value.trim())p.set('new',newIn.value.trim());
   const mv=mvIn.map(e=>e.value.trim());
   if(mv.some(Boolean))p.set('moves',mv.join('|'));
@@ -503,7 +656,8 @@ function writeHash(){
 }
 function readHash(){
   const p=new URLSearchParams(location.hash.slice(1));
-  if(!p.has('mon')&&!p.has('moves')&&!p.has('item')&&!p.has('new'))return false;
+  if(!p.has('mon')&&!p.has('moves')&&!p.has('item')&&!p.has('new')&&!p.has('ability'))return false;
+  abIn.value=p.get('ability')||'';
   newIn.value=p.get('new')||'';
   monIn.value=p.get('mon')||'';
   itemIn.value=p.get('item')||'';
@@ -559,10 +713,12 @@ makeCombo(newIn,{source:MOVES,known:v=>moveBy.has(v.trim().toLowerCase()),empty:
   row:m=>`${chip(m.type)}<span class="bp">${m.power} BP${m.hits!==1?' ×'+(+m.hits.toFixed(2)):''}</span>`});
 wIn.forEach(el=>el.addEventListener('input',()=>{try{localStorage.setItem('rm-weights',JSON.stringify(readWeights()))}catch(_){}render()}));
 document.getElementById('w-reset').addEventListener('click',()=>{wIn.forEach((el,i)=>el.value=W_DEFAULT[i]);try{localStorage.removeItem('rm-weights')}catch(_){}render()});
+makeCombo(abIn,{source:ABILITIES,known:v=>abilityBy.has(v.trim().toLowerCase()),empty:'No power-changing ability with that name',showAllOnFocus:true,
+  row:a=>`<span class="bp">${esc(abilityLabel(a))}</span>`});
 makeCombo(itemIn,{source:ITEMS,known:v=>itemBy.has(v.trim().toLowerCase()),empty:'No power-boosting item with that name',showAllOnFocus:true,
   row:it=>`<span class="bp">${itemBoostLabel(it)}</span>`});
 document.querySelectorAll('[data-clear]').forEach(b=>b.addEventListener('click',()=>{const el=document.getElementById(b.dataset.clear);el.value='';el.focus();render()}));
-document.getElementById('reset').addEventListener('click',()=>{[monIn,itemIn,newIn,...mvIn].forEach(e=>e.value='');render();monIn.focus()});
+document.getElementById('reset').addEventListener('click',()=>{[monIn,itemIn,abIn,newIn,...mvIn].forEach(e=>e.value='');render();monIn.focus()});
 document.getElementById('copy').addEventListener('click',async e=>{
   const b=e.currentTarget;try{await navigator.clipboard.writeText(location.href);b.textContent='Link copied'}catch(_){b.textContent='Copy the URL from the address bar'}
   setTimeout(()=>b.textContent='Copy share link',1800);

@@ -1,0 +1,96 @@
+# Moves hidden from the "Best moves available" widget by default (RM-7).
+# pokemondb has no "signature move" field, so this list is a judgement call. The rule used:
+#   1. Z-moves and the Let's Go partner-only moves — not obtainable in a normal run.
+#   2. Moves exclusive to a legendary, mythical, Ultra Beast, Paradox or one-off form.
+# Moves belonging to ordinary evolved Pokémon are NOT restricted (Tachyon Cutter, Matcha Gotcha,
+# Gigaton Hammer …), even when only one line learns them.
+# One move per line.
+# The widget's "Show signature & Z-moves" toggle reveals everything, so edit freely.
+# --- Z-moves ---
+10,000,000 Volt Thunderbolt
+Catastropika
+Clangorous Soulblaze
+Genesis Supernova
+Let's Snuggle Forever
+Light That Burns the Sky
+Malicious Moonsault
+Menacing Moonraze Maelstrom
+Oceanic Operetta
+Pulverizing Pancake
+Searing Sunraze Smash
+Sinister Arrow Raid
+Soul-Stealing 7-Star Strike
+Splintered Stormshards
+Stoked Sparksurfer
+# --- Let's Go partner moves ---
+Baddy Bad
+Bouncy Bubble
+Buzzy Buzz
+Freezy Frost
+Glitzy Glow
+Sappy Seed
+Sizzly Slide
+Sparkly Swirl
+Splishy Splash
+# --- Legendary / mythical / Paradox / one-off form signature moves ---
+Aeroblast
+Astral Barrage
+Behemoth Bash
+Behemoth Blade
+Bleakwind Storm
+Blood Moon
+Blue Flare
+Bolt Strike
+Collision Course
+Core Enforcer
+Diamond Storm
+Doom Desire
+Dragon Ascent
+Dragon Energy
+Dynamax Cannon
+Electro Drift
+Eternabeam
+Fleur Cannon
+Freeze Shock
+Fusion Bolt
+Fusion Flare
+Glacial Lance
+Hyperspace Fury
+Hyperspace Hole
+Ice Burn
+Ivy Cudgel
+Judgment
+Land's Wrath
+Luster Purge
+Magma Storm
+Malignant Chain
+Mind Blown
+Mist Ball
+Moongeist Beam
+Multi-Attack
+Mystical Power
+Oblivion Wing
+Origin Pulse
+Photon Geyser
+Precipice Blades
+Prismatic Laser
+Psycho Boost
+Psystrike
+Relic Song
+Roar of Time
+Sacred Fire
+Sandsear Storm
+Searing Shot
+Secret Sword
+Seed Flare
+Shadow Force
+Spacial Rend
+Spectral Thief
+Springtide Storm
+Steam Eruption
+Sunsteel Strike
+Tera Starstorm
+Thousand Arrows
+Thousand Waves
+V-create
+Wildbolt Storm

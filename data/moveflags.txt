@@ -1,0 +1,10 @@
+# Move flags for the flag-based abilities (RM-6). pokemondb doesn't publish these,
+# so each list is written by hand from the Gen 9 move flags. Damaging moves only.
+# flag: comma-separated move names
+slicing: Aerial Ace, Air Cutter, Air Slash, Aqua Cutter, Behemoth Blade, Bitter Blade, Ceaseless Edge, Cross Poison, Cut, Fury Cutter, Kowtow Cleave, Leaf Blade, Mighty Cleave, Night Slash, Psyblade, Psycho Cut, Razor Leaf, Razor Shell, Sacred Sword, Secret Sword, Slash, Solar Blade, Stone Axe, Tachyon Cutter, X-Scissor
+punching: Bullet Punch, Comet Punch, Dizzy Punch, Double Iron Bash, Drain Punch, Dynamic Punch, Fire Punch, Focus Punch, Hammer Arm, Ice Hammer, Ice Punch, Jet Punch, Mach Punch, Mega Punch, Meteor Mash, Plasma Fists, Power-Up Punch, Rage Fist, Shadow Punch, Sky Uppercut, Surging Strikes, Thunder Punch, Wicked Blow
+biting: Bite, Bug Bite, Crunch, Fire Fang, Fishious Rend, Hyper Fang, Ice Fang, Jaw Lock, Poison Fang, Psychic Fangs, Thunder Fang
+pulse: Aura Sphere, Dark Pulse, Dragon Pulse, Origin Pulse, Terrain Pulse, Water Pulse
+sound: Alluring Voice, Boomburst, Bug Buzz, Chatter, Clanging Scales, Clangorous Soulblaze, Disarming Voice, Echoed Voice, Eerie Spell, Hyper Voice, Overdrive, Psychic Noise, Relic Song, Round, Snarl, Snore, Sparkling Aria, Torch Song, Uproar
+# Reckless also covers crash moves (Jump Kick, High Jump Kick, Supercell Slam). Struggle is excluded.
+recoil: Brave Bird, Chloroblast, Double-Edge, Flare Blitz, Head Charge, Head Smash, High Jump Kick, Jump Kick, Light of Ruin, Submission, Supercell Slam, Take Down, Volt Tackle, Wave Crash, Wild Charge, Wood Hammer

@@ -13,7 +13,9 @@ expected hits for Population Bomb / Triple Kick / Triple Axel; see `data/multihi
 Pokémon's type) × 2 (if the move always lands a critical hit: Flower Trick, Frost Breath,
 Storm Throw, Surging Strikes, Wicked Blow, Zippy Zap) × held-item boost (optional; Gen 9 values:
 type items, Plates and incenses ×1.2, Life Orb ×1.3, Expert Belt ×1.2 on super-effective hits,
-Muscle Band / Wise Glasses ×1.1 on physical / special moves).
+Muscle Band / Wise Glasses ×1.1 on physical / special moves) × ability (optional; 29 power-changing
+abilities, see `data/abilities.txt` — some change a move's type, hit count or STAB rather than just
+its power).
 
 Special cases handled: Freeze-Dry (super effective on Water), Flying Press (Fighting + Flying),
 Thousand Arrows (hits Flying types). Not counted: abilities, items, weather, and moves
@@ -27,13 +29,21 @@ empty slot). It recommends whether to teach it and which move to forget, with th
 comparison table. Swaps are ranked by a score you can adjust:
 `1 × average + 0.5 × median + 0.5 × %≥120 − 2 × %<60`.
 
+## Best moves available
+
+A panel ranks every move by how much it would improve your loadout and lists the top 5 (or 25),
+with the move it would replace and buttons to evaluate or apply it. Z-moves and signature moves
+of legendaries are hidden by default; the list lives in `data/restricted.txt` and a toggle shows
+them. The ranking only knows about power, so moves with drawbacks (Explosion, Blast Burn) rank
+high.
+
 ## Files
 
 | File | What it is |
 |---|---|
 | `index.html` | The page |
 | `data.js` | Move + Pokémon data used by the page (generated) |
-| `data/moves.txt`, `data/pokemon_raw.txt`, `data/items.txt`, `data/multihit.txt` | Raw extracts from pokemondb.net (`/move/all`, `/pokedex/all`, `/item/all`) |
+| `data/moves.txt`, `data/pokemon_raw.txt`, `data/items.txt`, `data/multihit.txt`, `data/abilities.txt`, `data/moveflags.txt`, `data/restricted.txt` | Raw extracts from pokemondb.net (`/move/all`, `/pokedex/all`, `/item/all`, `/ability`) plus hand-added multipliers and move flags |
 | `data/build_data.py` | Rebuilds `data.js` from the raw extracts: `python3 data/build_data.py` |
 
 ## Publish on GitHub Pages

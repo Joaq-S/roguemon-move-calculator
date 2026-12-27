@@ -1,0 +1,35 @@
+# Abilities that change how hard the user's own moves hit (RM-6).
+# Names + effect text from pokemondb.net/ability; multipliers are the Gen 9 values.
+# Name|kind|arg|multiplier|effect text
+#   kind: type (arg = type letter a..r) | cat (arg p/s) | ate (arg = new type letter)
+#         norm (all moves become Normal) | adapt | tech | lowe | highe | skilllink | sniper
+#         flag (arg = a list in moveflags.txt)
+Adaptability|adapt||2|Powers up moves of the same type.
+Aerilate|ate|j|1.2|Normal-type moves become Flying-type moves and their power boosted.
+Blaze|type|b|1.5|Powers up Fire-type moves in a pinch. (Assumes below ⅓ HP.)
+Dragon's Maw|type|o|1.5|Powers up Dragon-type moves.
+Galvanize|ate|d|1.2|Normal-type moves become Electric-type moves and their power boosted.
+Huge Power|cat|p|2|Doubles the Pokémon's Attack stat.
+Iron Fist|flag|punching|1.2|Boosts the power of punching moves.
+Mega Launcher|flag|pulse|1.5|Boosts the power of aura and pulse moves.
+Neuroforce|highe||1.25|Powers up moves that are super effective.
+Normalize|norm|a|1.2|All the Pokémon's moves become Normal type and their power is boosted.
+Overgrow|type|e|1.5|Powers up Grass-type moves in a pinch. (Assumes below ⅓ HP.)
+Pixilate|ate|r|1.2|Normal-type moves become Fairy-type moves and their power boosted.
+Punk Rock|flag|sound|1.3|Boosts the power of sound-based moves.
+Pure Power|cat|p|2|Doubles the Pokémon's Attack stat.
+Reckless|flag|recoil|1.2|Powers up moves that have recoil damage.
+Refrigerate|ate|f|1.2|Normal-type moves become Ice-type moves and their power boosted.
+Rocky Payload|type|m|1.5|Powers up Rock-type moves.
+Sharpness|flag|slicing|1.5|Boosts the power of slicing moves.
+Skill Link|skilllink||5|Multi-hit moves always hit the maximum number of times.
+Sniper|sniper||1.5|Powers up moves if they become critical hits.
+Steelworker|type|q|1.5|Powers up Steel-type moves.
+Steely Spirit|type|q|1.5|Powers up Steel-type moves.
+Strong Jaw|flag|biting|1.5|Boosts the power of biting moves.
+Swarm|type|l|1.5|Powers up Bug-type moves in a pinch. (Assumes below ⅓ HP.)
+Technician|tech||1.5|Powers up moves of 60 base power or less.
+Tinted Lens|lowe||2|Powers up "not very effective" moves.
+Torrent|type|c|1.5|Powers up Water-type moves in a pinch. (Assumes below ⅓ HP.)
+Transistor|type|d|1.5|Powers up Electric-type moves.
+Water Bubble|type|c|2|Doubles the power of Water-type moves.

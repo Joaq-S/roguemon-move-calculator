@@ -7,5 +7,7 @@
 | [RM-3](RM-3-held-item-multiplier.md) | Add an optional held item that boosts move power | Done |
 | [RM-4](RM-4-multi-hit-moves.md) | Count every hit of multi-hit moves | Done |
 | [RM-5](RM-5-new-move-evaluator.md) | "New Move" evaluator | Done |
+| [RM-6](RM-6-ability-dropdown.md) | Ability picker | Done |
+| [RM-7](RM-7-best-moves-widget.md) | "Best moves available" widget | Done |
 
 Status values: Open → In progress → Done. We work one ticket at a time.
