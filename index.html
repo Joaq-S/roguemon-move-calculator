@@ -112,6 +112,8 @@ table.best .btn{padding:5px 9px;font-size:12px}
 .tag.pts.up{border-color:var(--good);color:var(--good)}
 .tag.pts.down{border-color:var(--bad);color:var(--bad)}
 .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stats3{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:6px}
+#dmg-tiles{grid-template-columns:repeat(2,minmax(0,1fr));max-width:620px}
 .weights{flex:1 1 320px;max-width:520px}
 details.weights[open]{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 .hint{font-size:12px;color:var(--bad)}
@@ -187,6 +189,13 @@ td .chip{font-size:10px;padding:3px 5px;margin-right:3px}
           <ul class="sugg" id="ability-list" role="listbox" aria-label="Abilities" hidden></ul>
         </div>
         <div class="meta" id="ab-meta"></div>
+        <label class="fld" style="margin-top:14px">Attack stats <span class="x">(optional — switches on damage)</span></label>
+        <div class="wgrid stats3">
+          <label for="atk">Attack<input type="number" id="atk" min="1" max="999" placeholder="—"></label>
+          <label for="spa">Sp. Atk<input type="number" id="spa" min="1" max="999" placeholder="—"></label>
+          <label for="lvl">Level<input type="number" id="lvl" min="1" max="100" value="50"></label>
+        </div>
+        <div class="meta" id="stat-meta"></div>
       </div>
       <h2>Moves</h2>
       <div class="moves" id="moves"></div>
@@ -194,7 +203,7 @@ td .chip{font-size:10px;padding:3px 5px;margin-right:3px}
         <button class="btn" type="button" id="copy">Copy share link</button>
         <button class="btn" type="button" id="reset">Clear all</button>
       </div>
-      <p class="note">Effective power = base power × type effectiveness × number of hits (average or expected for variable multi-hit moves) × 1.5 if STAB × 2 if the move always crits × held-item boost × ability boost. Only the listed abilities are power-changing ones; pinch abilities assume you're below ⅓ HP. A move's upsides and downsides (drain, priority, recoil, fainting…) change its ranking score, not its power. Abilities, items, weather and variable-power moves are not counted. Forms appear once per distinct typing.</p>
+      <p class="note">Effective power = base power × type effectiveness × number of hits (average or expected for variable multi-hit moves) × 1.5 if STAB × 2 if the move always crits × held-item boost × ability boost. Only the listed abilities are power-changing ones; pinch abilities assume you're below ⅓ HP. A move's upsides and downsides (drain, priority, recoil, fainting…) change its ranking score, not its power. Fill in Attack and Sp. Atk to see real damage as well: ((2·level/5+2)·power·A/D)/50+2 against each Pokémon's defences at that level (31 IVs, no EVs, neutral nature), which also decides which of your moves hits hardest. Abilities, items, weather and variable-power moves are not counted. Forms appear once per distinct typing.</p>
     </aside>
 
     <main>
@@ -203,6 +212,11 @@ td .chip{font-size:10px;padding:3px 5px;margin-right:3px}
         <div class="tile"><div class="k">Median power</div><div class="v" id="t-med">–</div><div class="d">middle Pokémon</div></div>
         <div class="tile good"><div class="k">Power ≥ 120</div><div class="v" id="t-hi">–</div><div class="d" id="t-hi-p">of Pokémon</div></div>
         <div class="tile bad"><div class="k">Power &lt; 60</div><div class="v" id="t-lo">–</div><div class="d" id="t-lo-p">of Pokémon</div></div>
+      </div>
+
+      <div class="tiles" id="dmg-tiles" hidden>
+        <div class="tile"><div class="k">Average damage</div><div class="v" id="t-dmg">–</div><div class="d" id="t-dmg-d">HP of damage</div></div>
+        <div class="tile good"><div class="k">One-hit KOs</div><div class="v" id="t-ohko">–</div><div class="d" id="t-ohko-d">of Pokémon</div></div>
       </div>
 
       <section class="panel section" id="eval-sec">
@@ -270,7 +284,7 @@ td .chip{font-size:10px;padding:3px 5px;margin-right:3px}
             <button type="button" data-sort="dex" aria-pressed="false">Dex order</button>
           </div>
         </div>
-        <div class="scroll"><table><thead><tr><th>Pokémon</th><th>Type</th><th>Best move</th><th class="num">×</th><th class="num">Power</th></tr></thead><tbody id="rows"></tbody></table></div>
+        <div class="scroll"><table><thead><tr><th>Pokémon</th><th>Type</th><th>Best move</th><th class="num">×</th><th class="num">Power</th><th class="num dmg-col" hidden>Damage</th><th class="num dmg-col" hidden>% HP</th></tr></thead><tbody id="rows"></tbody></table></div>
         <div class="actions"><button class="btn" type="button" id="more" hidden>Show all</button></div>
       </section>
     </main>
@@ -317,7 +331,19 @@ function eff(move,defTypes){
 }
 const L=s=>TYPES['abcdefghijklmnopqr'.indexOf(s)];
 const MOVES=RM_DATA.moves.map(([name,t,power,cat,crit,hits,hitsLabel])=>({name,type:L(t),power,cat:cat==='p'?'Physical':'Special',crit:!!crit,hits:hits||1,hitsLabel:hitsLabel||''}));
-const MONS=RM_DATA.mons.map(([name,dex,t])=>({name,dex,types:[...t].map(L)}));
+const MONS=RM_DATA.mons.map(([name,dex,t,hp,df,sd])=>({name,dex,types:[...t].map(L),bhp:hp,bdef:df,bspd:sd}));
+// ---- Real damage (RM-9) ----
+// A stat at the given level from its base, with 31 IVs, 0 EVs and a neutral nature.
+const statAt=(base,lvl)=>Math.floor((2*base+31)*lvl/100)+5;
+const hpAt=(base,lvl)=>Math.floor((2*base+31)*lvl/100)+lvl+10;
+// Gen 9 damage, before the 85–100% roll: ((2L/5+2)·Power·A/D)/50 + 2, times every multiplier.
+function damageOf(pp,item,ab,e,S){
+  if(!S)return null;
+  const A=pp.cat==='Physical'?S.atk:S.spa, D=statAt(pp.cat==='Physical'?S.mon.bdef:S.mon.bspd,S.lvl);
+  const base=((2*S.lvl/5+2)*pp.power*pp.k*A/D)/50+2;
+  const mult=pp.hits*pp.stabMult*(pp.crit?2:1)*e*itemMult(item,pp,e)*abEff(ab,e);
+  return Math.round(base*mult*100)/100;
+}
 const ITEMS=(RM_DATA.items||[]).map(([name,kind,arg,mult,effect])=>({name,kind,type:kind==='type'?L(arg):null,cat:kind==='cat'?(arg==='p'?'Physical':'Special'):null,mult,effect}));
 const itemBy=new Map(ITEMS.map(i=>[i.name.toLowerCase(),i]));
 function itemBoostLabel(it){return '×'+it.mult+' '+(it.kind==='type'?it.type:it.kind==='all'?'all moves':it.kind==='super'?'super-effective':it.cat)}
@@ -347,6 +373,7 @@ const monIn=document.getElementById('mon');
 const itemIn=document.getElementById('item');
 const newIn=document.getElementById('newmv');
 const abIn=document.getElementById('ability');
+const atkIn=document.getElementById('atk'),spaIn=document.getElementById('spa'),lvlIn=document.getElementById('lvl');
 const mvIn=[0,1,2,3].map(i=>document.getElementById('mv'+i));
 let sortMode='asc';
 
@@ -355,7 +382,10 @@ function state(){
   const moves=mvIn.map(el=>moveBy.get(el.value.trim().toLowerCase())||null);
   const item=itemBy.get(itemIn.value.trim().toLowerCase())||null;
   const ability=abilityBy.get(abIn.value.trim().toLowerCase())||null;
-  return {mon,moves,item,ability};
+  const atk=parseFloat(atkIn.value), spa=parseFloat(spaIn.value), lvl=parseFloat(lvlIn.value)||50;
+  const stats=(Number.isFinite(atk)&&atk>0)||(Number.isFinite(spa)&&spa>0)
+    ?{atk:Number.isFinite(atk)&&atk>0?atk:1,spa:Number.isFinite(spa)&&spa>0?spa:1,lvl:Math.min(100,Math.max(1,lvl))}:null;
+  return {mon,moves,item,ability,stats};
 }
 // ---- Move tags: upsides and downsides (RM-8) ----
 const TAGSET={};for(const k in (RM_DATA.tags||{}))TAGSET[k]=new Set(RM_DATA.tags[k]);
@@ -417,13 +447,15 @@ function powerOf(pp,item,ab,e){return Math.round(pp.power*pp.hits*pp.k*pp.stabMu
 
 let lastKey=null;
 function render(){
-  const {mon,moves,item,ability}=state();
+  const {mon,moves,item,ability,stats}=state();
   // attacker meta
   monIn.classList.toggle('invalid',!!monIn.value.trim()&&!mon);
   document.getElementById('mon-meta').innerHTML=mon?mon.types.map(chip).join('')+'<span>STAB on '+mon.types.join(' & ')+' moves</span>':(monIn.value.trim()?'<span class="hint">No Pokémon by that name. Pick one from the list.</span>':'<span>No attacker selected, so no STAB.</span>');
   {const typing=document.activeElement===itemIn;const v=itemIn.value.trim();
    itemIn.classList.toggle('invalid',!typing&&!!v&&!item);
    document.getElementById('item-meta').innerHTML=item?`<span class="tag item">${esc(item.name)} ${itemBoostLabel(item)}</span><span>${esc(item.effect)}</span>`:(v&&!typing?'<span class="hint">Not a power-boosting item. Pick one from the list.</span>':'');}
+  {const sm=document.getElementById('stat-meta');
+   sm.innerHTML=stats?`<span class="tag ab">damage on</span><span>Attack ${stats.atk} · Sp. Atk ${stats.spa} · both sides level ${stats.lvl}</span>`:'<span>Leave empty to stay on move power.</span>';}
   {const typing=document.activeElement===abIn;const v=abIn.value.trim();
    abIn.classList.toggle('invalid',!typing&&!!v&&!ability);
    document.getElementById('ab-meta').innerHTML=ability?`<span class="tag ab">${esc(ability.name)} ${esc(abilityLabel(ability))}</span><span>${esc(ability.effect)}</span>`:(v&&!typing?'<span class="hint">That ability doesn\'t change move power, so it isn\'t in the list.</span>':'');}
@@ -434,36 +466,47 @@ function render(){
       meta.innerHTML=chip(pp.type)+`<span class="tag">${m.cat}</span><span class="tag">BP ${m.power}</span>`+(pp.hits!==1?`<span class="tag hits" title="${esc(pp.hitsLabel)}">×${+pp.hits.toFixed(3)} · ${esc(pp.hits===5&&pp.hits!==m.hits?'always 5 hits':pp.hitsLabel)}</span>`:'')+(pp.stabOn?`<span class="tag stab">STAB ×${pp.stabMult}${pp.stabMult!==1.5?' ('+esc(ability.name)+')':''}</span>`:'')+(m.crit?'<span class="tag crit">Always crits ×2</span>':'')+pp.tags.map(t=>`<span class="tag ab">${esc(t)}</span>`).join('')+(ability&&ability.kind==='lowe'?`<span class="tag ab">${esc(ability.name)} ×${ability.mult} if not very effective</span>`:'')+(ability&&ability.kind==='highe'?`<span class="tag ab">${esc(ability.name)} ×${ability.mult} if super-effective</span>`:'')+(item&&item.kind!=='super'&&itemMult(item,pp,1)>1?`<span class="tag item">${esc(item.name)} ×${item.mult}</span>`:'')+(item&&item.kind==='super'?`<span class="tag item">${esc(item.name)} ×${item.mult} if super-effective</span>`:'')+`<span class="tag">= ${fmt(powerOf(pp,item,ability,1))}</span>`+movePoints(m,readPoints()).parts.map(x=>`<span class="tag pts ${x.pts>0?'up':'down'}" title="${esc(TAGDESC[x.tag]||'')}">${esc(x.label)} ${signed(x.pts)}</span>`).join('');
     } else meta.innerHTML=el.value.trim()&&!typing?'<span class="hint">Not a damaging move with fixed power.</span>':'';
   });
-  const key=(mon?mon.name:'')+'|'+(item?item.name:'')+'|'+(ability?ability.name:'')+'|'+moves.map(m=>m?m.name:'').join('|');
+  const key=(mon?mon.name:'')+'|'+(item?item.name:'')+'|'+(ability?ability.name:'')+'|'+(stats?stats.atk+'/'+stats.spa+'/'+stats.lvl:'')+'|'+moves.map(m=>m?m.name:'').join('|');
   const newMove=moveBy.get(newIn.value.trim().toLowerCase())||null;
   const W=readWeights(),P=readPoints(),pk=pointsKey(P);
   const ekey=key+'|'+(newMove?newMove.name:'')+'|'+(newIn.value.trim()&&document.activeElement!==newIn?newIn.value.trim():'')+'|'+W.join(',')+'|'+pk;
   const mainChanged=key!==lastKey, evalChanged=ekey!==lastEKey;
   if(!mainChanged&&!evalChanged)return;
   writeHash();
-  if(mainChanged){lastKey=key;cur=evaluate(moves,mon,item,ability,P);renderMain(cur)}
-  else if(evalChanged)cur=evaluate(moves,mon,item,ability,P);
-  if(evalChanged){lastEKey=ekey;renderEval(cur,moves,mon,item,ability,newMove,W,P)}
+  if(mainChanged){lastKey=key;cur=evaluate(moves,mon,item,ability,P,stats);renderMain(cur,stats)}
+  else if(evalChanged)cur=evaluate(moves,mon,item,ability,P,stats);
+  if(evalChanged){lastEKey=ekey;renderEval(cur,moves,mon,item,ability,newMove,W,P,stats)}
   scheduleBest(key+'|'+W.join(',')+'|'+pk);
 }
 let cur=null,lastEKey=null;
 // Best move per Pokémon for a loadout, plus the four summary stats.
-function evaluate(moves,mon,item,ab,P){
+function evaluate(moves,mon,item,ab,P,S){
   const active=moves.filter(Boolean);
   const tagPts=P?loadoutPoints(moves,P):0;
   const pps=active.map(m=>prep(m,mon,ab));
   const results=MONS.map(p=>{
-    let best=null,bp=active.length?-1:0,be=0;
-    for(const pp of pps){const e=eff(pp,p.types);const v=powerOf(pp,item,ab,e);if(v>bp){bp=v;best=pp;be=e}}
-    return {p,best,power:bp,e:be};
+    let best=null,bp=active.length?-1:0,be=0,bd=null,sel=-1;
+    const ctx=S?{atk:S.atk,spa:S.spa,lvl:S.lvl,mon:p}:null;
+    for(const pp of pps){
+      const e=eff(pp,p.types), v=powerOf(pp,item,ab,e), d=ctx?damageOf(pp,item,ab,e,ctx):null;
+      const rank=ctx?d:v;                      // with stats, the hardest hitter is chosen by damage
+      if(rank>sel){sel=rank;bp=v;bd=d;best=pp;be=e}
+    }
+    const maxHp=S?hpAt(p.bhp,S.lvl):0;
+    return {p,best,power:bp,e:be,dmg:bd,pct:bd==null?null:Math.round(1000*bd/maxHp)/10,maxHp};
   });
   const vals=results.map(r=>r.power).sort((a,b)=>a-b);
   const n=vals.length, avg=vals.reduce((a,b)=>a+b,0)/n;
   const med=n%2?vals[(n-1)/2]:(vals[n/2-1]+vals[n/2])/2;
   const hi=vals.filter(v=>v>=120).length, lo=vals.filter(v=>v<60).length;
-  return {active,pps,results,vals,n,avg,med,hi,lo,tagPts};
+  let dmgAvg=null,ohko=null;
+  if(S&&active.length){
+    dmgAvg=results.reduce((s,r)=>s+r.dmg,0)/n;
+    ohko=results.filter(r=>r.dmg>=r.maxHp).length;
+  }
+  return {active,pps,results,vals,n,avg,med,hi,lo,tagPts,dmgAvg,ohko,stats:S};
 }
-function renderMain(ev){
+function renderMain(ev,S){
   const {active,pps,results,vals,n,avg,med,hi,lo}=ev;
   if(!active.length){
     ['t-avg','t-med','t-hi','t-lo'].forEach(id=>document.getElementById(id).textContent='–');
@@ -480,6 +523,16 @@ function renderMain(ev){
   document.getElementById('t-hi-p').textContent=(100*hi/n).toFixed(1)+'% of '+n;
   document.getElementById('t-lo-p').textContent=(100*lo/n).toFixed(1)+'% of '+n;
   drawChart(vals);
+  // damage tiles, only when attack stats are filled in
+  const dt=document.getElementById('dmg-tiles');
+  dt.hidden=!(S&&ev.dmgAvg!=null);
+  if(!dt.hidden){
+    document.getElementById('t-dmg').textContent=ev.dmgAvg.toFixed(1);
+    document.getElementById('t-dmg-d').textContent='HP of damage, level '+S.lvl;
+    document.getElementById('t-ohko').textContent=ev.ohko;
+    document.getElementById('t-ohko-d').textContent=(100*ev.ohko/ev.n).toFixed(1)+'% of '+ev.n;
+  }
+  document.querySelectorAll('.dmg-col').forEach(el=>el.hidden=dt.hidden);
   // usage
   const use=new Map(pps.map(pp=>[pp.name,0]));
   results.forEach(r=>use.set(r.best.name,(use.get(r.best.name)||0)+1));
@@ -489,7 +542,7 @@ function renderMain(ev){
   // walls
   const walls=[...results].sort((a,b)=>a.power-b.power||a.p.dex-b.p.dex).slice(0,8);
   document.getElementById('walls').innerHTML='<table><thead><tr><th>Pokémon</th><th>Best move</th><th class="num">Power</th></tr></thead><tbody>'+
-    walls.map(r=>`<tr><td>${esc(r.p.name)}<div>${r.p.types.map(chip).join('')}</div></td><td>${esc(r.best.name)} <span class="x">×${r.e}</span></td><td class="num pw ${cls(r.power)}">${fmt(r.power)}</td></tr>`).join('')+'</tbody></table>';
+    walls.map(r=>`<tr><td>${esc(r.p.name)}<div>${r.p.types.map(chip).join('')}</div></td><td>${esc(r.best.name)} <span class="x">×${r.e}</span></td><td class="num pw ${cls(r.power)}">${fmt(r.power)}${r.dmg!=null?`<div class="x">${r.pct.toFixed(0)}% HP</div>`:''}</td></tr>`).join('')+'</tbody></table>';
   renderRows(results);
 }
 
@@ -512,7 +565,7 @@ function saveWeights(){try{localStorage.setItem('rm-weights',JSON.stringify({w:r
 function score(ev,W){return W[0]*ev.avg+W[1]*ev.med+W[2]*100*ev.hi/ev.n-W[3]*100*ev.lo/ev.n+(ev.tagPts||0)}
 const signed=(d,dp=1)=>{const r=Math.round(d*10**dp)/10**dp;return (r>0?'+':r<0?'−':'±')+Math.abs(r).toFixed(dp)};
 function delta(d,goodIfUp,dp=1){const r=Math.round(d*10**dp)/10**dp;if(!r)return '<span class="dl">±0</span>';const good=goodIfUp?r>0:r<0;return `<span class="dl ${good?'up':'down'}">${signed(r,dp)}</span>`}
-function renderEval(curEv,moves,mon,item,ab,nm,W,P){
+function renderEval(curEv,moves,mon,item,ab,nm,W,P,S){
   const out=document.getElementById('eval');
   const v=newIn.value.trim(), typing=document.activeElement===newIn;
   newIn.classList.toggle('invalid',!typing&&!!v&&!nm);
@@ -523,7 +576,7 @@ function renderEval(curEv,moves,mon,item,ab,nm,W,P){
   moves.forEach((m,i)=>{
     if(!m){if(emptyDone)return;emptyDone=true}
     const next=moves.slice();next[i]=nm;
-    const ev=evaluate(next,mon,item,ab,P);
+    const ev=evaluate(next,mon,item,ab,P,S);
     opts.push({slot:i,old:m,ev,score:score(ev,W)});
   });
   opts.sort((a,b)=>b.score-a.score||a.slot-b.slot);
@@ -568,6 +621,13 @@ const N=MONS.length, MONTYPES=MONS.map(p=>p.types);
 const bestEl=document.getElementById('best'), bestStatus=document.getElementById('best-status');
 let bestN=5, bestRows=[], bestTimer=null, bestKey=null, buf=new Float64Array(N);
 function powerVec(pp,item,ab){const a=new Float64Array(N);for(let i=0;i<N;i++)a[i]=powerOf(pp,item,ab,eff(pp,MONTYPES[i]));return a}
+// What the "hardest hitter" comparison uses: damage when attack stats are set, power otherwise
+function selVec(pp,item,ab,S){
+  if(!S)return powerVec(pp,item,ab);
+  const a=new Float64Array(N);
+  for(let i=0;i<N;i++){const e=eff(pp,MONTYPES[i]);a[i]=damageOf(pp,item,ab,e,{atk:S.atk,spa:S.spa,lvl:S.lvl,mon:MONS[i]})}
+  return a;
+}
 function statsOf(a){
   let sum=0,hi=0,lo=0;
   for(let i=0;i<N;i++){const v=a[i];sum+=v;if(v>=120)hi++;else if(v<60)lo++}
@@ -583,14 +643,16 @@ function scheduleBest(key){
 }
 function runBest(){
   const t0=performance.now();
-  const {mon,moves,item,ability}=state(), W=readWeights();
+  const {mon,moves,item,ability,stats}=state(), W=readWeights();
   const slots=[];let emptyDone=false;
   moves.forEach((m,i)=>{if(!m){if(emptyDone)return;emptyDone=true}slots.push(i)});
   const pv=moves.map(m=>m?powerVec(prep(m,mon,ability),item,ability):null);
+  const sv=moves.map((m,j)=>m?(stats?selVec(prep(m,mon,ability),item,ability,stats):pv[j]):null);
+  // per slot: the best remaining move's selection value, and the power that goes with it
   const keep=slots.map(slot=>{
-    const a=new Float64Array(N);
-    moves.forEach((m,j)=>{if(!m||j===slot)return;const v=pv[j];for(let i=0;i<N;i++)if(v[i]>a[i])a[i]=v[i]});
-    return a;
+    const a=new Float64Array(N), ap=new Float64Array(N);
+    moves.forEach((m,j)=>{if(!m||j===slot)return;const v=sv[j];for(let i=0;i<N;i++)if(v[i]>a[i]){a[i]=v[i];ap[i]=pv[j][i]}});
+    return {sel:a,pow:ap};
   });
   const have=new Set(moves.filter(Boolean).map(m=>m.name));
   const showR=document.getElementById('show-restricted').checked;
@@ -600,12 +662,14 @@ function runBest(){
   for(const m of MOVES){
     if(have.has(m.name))continue;
     if(!showR&&RESTRICTED.has(m.name))continue;
-    const cv=powerVec(prep(m,mon,ability),item,ability);
+    const pp=prep(m,mon,ability);
+    const cv=powerVec(pp,item,ability);
+    const cs=stats?selVec(pp,item,ability,stats):cv;
     const mp=movePoints(m,P).pts;
     let bs=-Infinity,bslot=null,bst=null;
     for(let k=0;k<slots.length;k++){
       const kp=keep[k];
-      for(let i=0;i<N;i++){const c=cv[i],q=kp[i];buf[i]=c>q?c:q}
+      for(let i=0;i<N;i++)buf[i]=cs[i]>kp.sel[i]?cv[i]:kp.pow[i];
       const st=statsOf(buf), oldPts=moves[slots[k]]?movePoints(moves[slots[k]],P).pts:0, pts=basePts-oldPts+mp;
       const sc=score(st,W)+pts;
       if(sc>bs){bs=sc;bslot=slots[k];bst=st}
@@ -643,11 +707,13 @@ document.getElementById('show-restricted').addEventListener('change',()=>{bestKe
 function renderRows(results){
   const q=document.getElementById('filter').value.trim().toLowerCase();
   let rs=results.filter(r=>!q||r.p.name.toLowerCase().includes(q)||r.p.types.some(t=>t.toLowerCase()===q));
-  if(sortMode==='asc')rs.sort((a,b)=>a.power-b.power||a.p.dex-b.p.dex);
-  else if(sortMode==='desc')rs.sort((a,b)=>b.power-a.power||a.p.dex-b.p.dex);
+  const key=r=>r.dmg!=null?r.dmg:r.power;
+  if(sortMode==='asc')rs.sort((a,b)=>key(a)-key(b)||a.p.dex-b.p.dex);
+  else if(sortMode==='desc')rs.sort((a,b)=>key(b)-key(a)||a.p.dex-b.p.dex);
   else rs.sort((a,b)=>a.p.dex-b.p.dex);
   const total=rs.length;if(!showAll)rs=rs.slice(0,ROW_CAP);
-  document.getElementById('rows').innerHTML=rs.length?rs.map(r=>`<tr><td>${esc(r.p.name)}</td><td>${r.p.types.map(chip).join('')}</td><td>${esc(r.best.name)}</td><td class="num x">${r.e}</td><td class="num pw ${cls(r.power)}">${fmt(r.power)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">No Pokémon match that filter.</td></tr>';
+  const showD=rs.length&&rs[0].dmg!=null;
+  document.getElementById('rows').innerHTML=rs.length?rs.map(r=>`<tr><td>${esc(r.p.name)}</td><td>${r.p.types.map(chip).join('')}</td><td>${esc(r.best.name)}</td><td class="num x">${r.e}</td><td class="num pw ${cls(r.power)}">${fmt(r.power)}</td>`+(showD?`<td class="num dmg-col">${r.dmg.toFixed(1)}</td><td class="num dmg-col ${r.pct>=100?'pw good':''}">${r.pct.toFixed(0)}%</td>`:'<td class="dmg-col" hidden></td><td class="dmg-col" hidden></td>')+`</tr>`).join(''):'<tr><td colspan="7" class="empty">No Pokémon match that filter.</td></tr>';
   lastResults=results;
   const more=document.getElementById('more');more.hidden=showAll||total<=ROW_CAP;more.textContent='Show all '+total+' Pokémon';
 }
@@ -689,6 +755,9 @@ function writeHash(){
   if(monIn.value.trim())p.set('mon',monIn.value.trim());
   if(itemIn.value.trim())p.set('item',itemIn.value.trim());
   if(abIn.value.trim())p.set('ability',abIn.value.trim());
+  if(atkIn.value.trim())p.set('atk',atkIn.value.trim());
+  if(spaIn.value.trim())p.set('spa',spaIn.value.trim());
+  if(lvlIn.value.trim()&&lvlIn.value.trim()!=='50')p.set('lvl',lvlIn.value.trim());
   if(newIn.value.trim())p.set('new',newIn.value.trim());
   const mv=mvIn.map(e=>e.value.trim());
   if(mv.some(Boolean))p.set('moves',mv.join('|'));
@@ -697,8 +766,9 @@ function writeHash(){
 }
 function readHash(){
   const p=new URLSearchParams(location.hash.slice(1));
-  if(!p.has('mon')&&!p.has('moves')&&!p.has('item')&&!p.has('new')&&!p.has('ability'))return false;
+  if(!p.has('mon')&&!p.has('moves')&&!p.has('item')&&!p.has('new')&&!p.has('ability')&&!p.has('atk')&&!p.has('spa'))return false;
   abIn.value=p.get('ability')||'';
+  atkIn.value=p.get('atk')||'';spaIn.value=p.get('spa')||'';lvlIn.value=p.get('lvl')||'50';
   newIn.value=p.get('new')||'';
   monIn.value=p.get('mon')||'';
   itemIn.value=p.get('item')||'';
@@ -712,6 +782,7 @@ if(!readHash()){ // example loadout
 }
 
 monIn.addEventListener('input',render);
+[atkIn,spaIn,lvlIn].forEach(el=>el.addEventListener('input',render));
 // Searchable dropdowns (move slots + held item). Match names only; prefix matches first.
 function rankByName(list,q,limit){
   q=q.trim().toLowerCase();if(!q)return [];
@@ -759,7 +830,7 @@ makeCombo(abIn,{source:ABILITIES,known:v=>abilityBy.has(v.trim().toLowerCase()),
 makeCombo(itemIn,{source:ITEMS,known:v=>itemBy.has(v.trim().toLowerCase()),empty:'No power-boosting item with that name',showAllOnFocus:true,
   row:it=>`<span class="bp">${itemBoostLabel(it)}</span>`});
 document.querySelectorAll('[data-clear]').forEach(b=>b.addEventListener('click',()=>{const el=document.getElementById(b.dataset.clear);el.value='';el.focus();render()}));
-document.getElementById('reset').addEventListener('click',()=>{[monIn,itemIn,abIn,newIn,...mvIn].forEach(e=>e.value='');render();monIn.focus()});
+document.getElementById('reset').addEventListener('click',()=>{[monIn,itemIn,abIn,newIn,atkIn,spaIn,...mvIn].forEach(e=>e.value='');lvlIn.value='50';render();monIn.focus()});
 document.getElementById('copy').addEventListener('click',async e=>{
   const b=e.currentTarget;try{await navigator.clipboard.writeText(location.href);b.textContent='Link copied'}catch(_){b.textContent='Copy the URL from the address bar'}
   setTimeout(()=>b.textContent='Copy share link',1800);

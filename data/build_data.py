@@ -31,12 +31,14 @@ for m in moves:
     if m[0] in multi:
         m.extend(multi[m[0]])
 mons = []
-for e in (here/"pokemon_raw.txt").read_text().strip().split(";"):
-    label, num, types = e.split("|")
+raw_mons = (here/"pokemon_raw.txt").read_text(encoding="utf-8")
+raw_mons = ";".join(l for l in raw_mons.splitlines() if l and not l.startswith("#"))
+for e in raw_mons.strip().split(";"):
+    label, num, types, hp, df, sd = e.split("|")
     sp = SPECIES.get(int(num))
     if sp and label != sp:
         label = f"{sp} ({label})"
-    mons.append([label, int(num), types])
+    mons.append([label, int(num), types, int(hp), int(df), int(sd)])
 items = []
 for line in (here/"items.txt").read_text(encoding="utf-8").splitlines():
     if not line.strip() or line.startswith("#"):

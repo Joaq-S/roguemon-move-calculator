@@ -22,6 +22,14 @@ Thousand Arrows (hits Flying types). Not counted: abilities, items, weather, and
 with variable or fixed damage (Low Kick, Seismic Toss, etc.). Alternate forms are listed
 once per distinct typing.
 
+## Attack stats and real damage
+
+Fill in Attack, Sp. Atk and Level and the page adds real damage next to move power:
+`((2·L/5 + 2) · Power · A / D) / 50 + 2`, then hits, STAB, crit, item and ability. Targets use
+their base Defense / Sp. Def at that level (31 IVs, 0 EVs, neutral nature). With stats filled in,
+the "best move" against each Pokémon is chosen by damage, so physical and special moves differ.
+Leave the fields empty to stay in pure-power mode.
+
 ## Evaluate a new move
 
 Pick a move you're being offered, and the page tries it in place of each current move (or in an
@@ -50,7 +58,7 @@ editable under "Scoring weights" on the page.
 |---|---|
 | `index.html` | The page |
 | `data.js` | Move + Pokémon data used by the page (generated) |
-| `data/moves.txt`, `data/pokemon_raw.txt`, `data/items.txt`, `data/multihit.txt`, `data/abilities.txt`, `data/moveflags.txt`, `data/restricted.txt`, `data/movetags.txt`, `data/tagpoints.txt`, `data/accuracy.txt` | Raw extracts from pokemondb.net (`/move/all`, `/pokedex/all`, `/item/all`, `/ability`) plus hand-added multipliers and move flags |
+| `data/moves.txt`, `data/pokemon_raw.txt` (types + base HP/Def/Sp. Def), `data/items.txt`, `data/multihit.txt`, `data/abilities.txt`, `data/moveflags.txt`, `data/restricted.txt`, `data/movetags.txt`, `data/tagpoints.txt`, `data/accuracy.txt` | Raw extracts from pokemondb.net (`/move/all`, `/pokedex/all`, `/item/all`, `/ability`) plus hand-added multipliers and move flags |
 | `data/build_data.py` | Rebuilds `data.js` from the raw extracts: `python3 data/build_data.py` |
 
 ## Publish on GitHub Pages
